@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Daily Item Shop - Unofficial</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="intro-screen" id="introScreen" aria-label="Fracture.gg">
+  <div class="intro-logo"><span class="intro-fracture">Fracture</span><span class="intro-dotgg">.gg</span></div>
+</div>
+<div class="theme-switcher" id="themeSwitcher" role="group" aria-label="Choose color theme">
+  <span class="theme-indicator" aria-hidden="true"></span>
+  <button class="theme-option active" type="button" data-theme="dark" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg>
+    <span>Dark</span>
+  </button>
+  <button class="theme-option" type="button" data-theme="light" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+    <span>Light</span>
+  </button>
+</div>
+<section class="shop-countdown" aria-label="Next item shop reset">
+  <div class="countdown-label">NEXT ITEM SHOP IN</div>
+  <div class="countdown-clock" id="shopCountdown" role="timer" aria-live="off">
+    <span class="countdown-unit"><strong id="countHours">--</strong><small>HOURS</small></span>
+    <span class="countdown-colon">:</span>
+    <span class="countdown-unit"><strong id="countMinutes">--</strong><small>MINUTES</small></span>
+    <span class="countdown-colon">:</span>
+    <span class="countdown-unit"><strong id="countSeconds">--</strong><small>SECONDS</small></span>
+  </div>
+  <div class="countdown-note">Until the daily shop refresh</div>
+</section>
+
+<header>
+  <h1>🛒 Today's Item Shop</h1>
+  <div class="sub" id="updated">Loading...</div>
+</header>
+
+<div class="controls">
+  <div class="search">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="search" placeholder="Search for a skin..." autocomplete="off">
+    <button class="clear" id="clear" aria-label="Clear">✕</button>
+  </div>
+  <div id="filters">
+    <div class="fbar">
+      <button class="ddbtn" data-dd="t">Type <i class="car"></i></button>
+      <button class="ddbtn" data-dd="se">Season <i class="car"></i></button>
+      <button class="ddbtn" data-dd="r">Rarity <i class="car"></i></button>
+      <button class="chip newc" id="newChip">New <b class="bang">!</b></button>
+    </div>
+    <div class="menu" id="menu"></div>
+  </div>
+  <div class="meta">
+    <div class="seg" id="seg">
+      <span class="thumb" id="thumb"></span>
+      <button class="on" data-sort="default">Default</button>
+      <button data-sort="low">Price ↑</button>
+      <button data-sort="high">Price ↓</button>
+    </div>
+    <div class="count" id="count">0 items</div>
+  </div>
+</div>
+
+<div id="grid"></div>
+<div class="msg" id="msg"></div>
+
+<div class="modal-backdrop" id="itemModal" aria-hidden="true">
+  <div class="item-modal" role="dialog" aria-modal="true" aria-labelledby="modalName">
+    <button class="modal-close" id="modalClose" aria-label="Close">×</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<footer>
+  Unofficial fan site. Not affiliated with Epic Games.<br>
+  Fortnite and all related marks belong to their respective owners. Data from fortnite-api.com
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+</body>
+</html>
