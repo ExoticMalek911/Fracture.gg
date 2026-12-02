@@ -5,7 +5,6 @@ const API_KEY = "";
 const VBUCKS_ICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2710%27 fill=%27%23f5c84c%27/%3E%3Ctext x=%2712%27 y=%2716%27 text-anchor=%27middle%27 font-size=%2712%27 font-weight=%27bold%27 fill=%27%23705212%27%3EV%3C/text%3E%3C/svg%3E";
 const CACHE_KEY = "shop_cache_v2";
 const CACHE_HOURS = 3;
-
 const SUPABASE_URL = "https://wnqbxjrsaifjhrugsjvx.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_tFTA12wChX2DXa9YDlGXQA_WYyY2IO9";
 const REACTION_OPTIONS = ["💩", "🔥", "❤️", "🥰"];
@@ -22,11 +21,13 @@ let items = [];
 function mk(name, emoji, rarity, price, regular, isNew, id, type, ch, se) {
   const label = rarity[0].toUpperCase() + rarity.slice(1);
   return {
-    finalPrice: price, regularPrice: regular || price,
+    finalPrice: price,
+    regularPrice: regular || price,
     banner: isNew ? { value: "New", backendValue: "New" } : null,
     _emoji: emoji,
     brItems: [{
-      name, type: { value: type },
+      name,
+      type: { value: type },
       introduction: { chapter: String(ch), season: String(se) },
       rarity: { value: rarity, displayValue: label },
       images: id ? { icon: "https://fortnite-api.com/images/cosmetics/br/" + id + "/icon.png" } : {},
@@ -70,20 +71,24 @@ function startShopCountdown() {
     remaining %= 3600000;
     const minutes = Math.floor(remaining / 60000);
     const seconds = Math.floor((remaining % 60000) / 1000);
+
     const set = (id, value) => {
       const el = document.getElementById(id);
       if (el) el.textContent = String(value).padStart(2, "0");
     };
+
     set("countHours", hours);
     set("countMinutes", minutes);
     set("countSeconds", seconds);
   };
+
   update();
   setInterval(update, 1000);
 }
 
 async function loadShop() {
   if (USE_MOCK) return MOCK_DATA;
+
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (cached && cached.savedAt && Date.now() - cached.savedAt < CACHE_HOURS * 3600000) {
@@ -93,21 +98,29 @@ async function loadShop() {
 
   const headers = {};
   if (API_KEY) headers.Authorization = API_KEY;
+
   const response = await fetch(API, { headers });
   if (!response.ok) throw new Error("Shop API returned " + response.status);
+
   const json = await response.json();
   if (!json || !json.data || !Array.isArray(json.data.entries)) {
     throw new Error("Unexpected response from the Item Shop API");
   }
+
   try {
     localStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: Date.now(), data: json.data }));
   } catch (e) {}
+
   return json.data;
 }
 
 function safe(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   })[char]);
 }
 
@@ -118,8 +131,10 @@ function escapeHTML(value) {
 function parse(data) {
   const output = [];
   const entries = data.entries || [];
+
   entries.forEach((entry, index) => {
     const cosmetics = entry.brItems || entry.items || [];
+
     cosmetics.forEach((cosmetic, subIndex) => {
       const name = cosmetic.name || "Unknown Item";
       const type = String(cosmetic.type?.value || cosmetic.type?.displayValue || "other").toLowerCase();
@@ -138,13 +153,29 @@ function parse(data) {
       const leaveAt = entry.outDate || entry.endDate || entry.offerEndDate || "";
       const description = cosmetic.description || cosmetic.shortDescription || "No description available.";
       const uid = `${offer}-${index}-${subIndex}`;
+
       output.push({
-        uid, itemId: offer, name, type, rarity, rarityLabel, chapter, season,
-        seasonLabel, img: image, price, regular, isNew: /new/i.test(banner),
-        section, leaveAt, description, emoji: "🎮"
+        uid,
+        itemId: offer,
+        name,
+        type,
+        rarity,
+        rarityLabel,
+        chapter,
+        season,
+        seasonLabel,
+        img: image,
+        price,
+        regular,
+        isNew: /new/i.test(banner),
+        section,
+        leaveAt,
+        description,
+        emoji: "🎮"
       });
     });
   });
+
   return output;
 }
 
@@ -156,9 +187,11 @@ function reactionButtonsHTML(item) {
   const key = getReactionKey(item);
   const counts = reactionCounts[key] || {};
   const mine = myReactions[key] || "";
+
   return `<div class="item-reactions" data-reaction-group="${escapeHTML(key)}" aria-label="Reactions">${REACTION_OPTIONS.map(emoji => {
     const count = counts[emoji] || 0;
     const selected = mine === emoji;
+
     return `<button class="reaction-btn${selected ? " selected" : ""}" type="button" data-reaction="${emoji}" data-reaction-key="${escapeHTML(key)}" aria-label="${REACTION_LABELS[emoji]}: ${count}" aria-pressed="${selected}" title="${REACTION_LABELS[emoji]}"><span class="reaction-emoji">${emoji}</span><span class="reaction-count">${count}</span></button>`;
   }).join("")}</div>`;
 }
@@ -168,16 +201,21 @@ async function initReactions() {
     console.warn("Supabase library not available.");
     return;
   }
+
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
   try {
     let { data: { session } } = await supabaseClient.auth.getSession();
+
     if (!session) {
       const result = await supabaseClient.auth.signInAnonymously();
       if (result.error) throw result.error;
       session = result.data.session;
     }
+
     visitorId = session?.user?.id || "";
     await refreshReactions();
+
     supabaseClient.channel("public:item_reactions")
       .on("postgres_changes", { event: "*", schema: "public", table: "item_reactions" }, refreshReactions)
       .subscribe();
@@ -188,21 +226,27 @@ async function initReactions() {
 
 async function refreshReactions() {
   if (!supabaseClient) return;
+
   const { data, error } = await supabaseClient
     .from("item_reactions")
     .select("item_id,emoji,user_id");
+
   if (error) {
     console.error("Could not load reactions:", error);
     return;
   }
+
   reactionCounts = {};
   myReactions = {};
+
   (data || []).forEach(row => {
     if (!reactionCounts[row.item_id]) reactionCounts[row.item_id] = {};
     reactionCounts[row.item_id][row.emoji] = (reactionCounts[row.item_id][row.emoji] || 0) + 1;
     if (row.user_id === visitorId) myReactions[row.item_id] = row.emoji;
   });
+
   reactionsReady = true;
+
   document.querySelectorAll(".item-reactions").forEach(group => {
     const key = group.dataset.reactionGroup;
     const item = items.find(i => getReactionKey(i) === key);
@@ -212,9 +256,12 @@ async function refreshReactions() {
 
 async function toggleReaction(key, emoji) {
   if (!supabaseClient || !reactionsReady || reactionBusy.has(key)) return;
+
   reactionBusy.add(key);
+
   try {
     const current = myReactions[key] || "";
+
     if (current === emoji) {
       const { error } = await supabaseClient.from("item_reactions")
         .delete().eq("item_id", key).eq("user_id", visitorId);
@@ -224,6 +271,7 @@ async function toggleReaction(key, emoji) {
         .upsert({ item_id: key, user_id: visitorId, emoji }, { onConflict: "item_id,user_id" });
       if (error) throw error;
     }
+
     await refreshReactions();
   } catch (error) {
     console.error("Could not save reaction:", error);
@@ -233,19 +281,46 @@ async function toggleReaction(key, emoji) {
 }
 
 const TYPE_LABELS = {
-  outfit: "Skin", pickaxe: "Pickaxe", emote: "Emote", glider: "Glider",
-  backpack: "Back Bling", wrap: "Wrap", spray: "Spray", bundle: "Bundle",
-  loadingscreen: "Loading Screen", music: "Music", contrail: "Contrail",
-  toy: "Toy", emoji: "Emoji", pet: "Pet", instrument: "Instrument",
-  car: "Car", track: "Jam Track", other: "Other"
+  outfit: "Skin",
+  pickaxe: "Pickaxe",
+  emote: "Emote",
+  glider: "Glider",
+  backpack: "Back Bling",
+  wrap: "Wrap",
+  spray: "Spray",
+  bundle: "Bundle",
+  loadingscreen: "Loading Screen",
+  music: "Music",
+  contrail: "Contrail",
+  toy: "Toy",
+  emoji: "Emoji",
+  pet: "Pet",
+  instrument: "Instrument",
+  car: "Car",
+  track: "Jam Track",
+  other: "Other"
 };
-const TYPE_ORDER = ["bundle", "outfit", "pickaxe", "emote", "glider", "backpack", "wrap", "spray", "music", "loadingscreen", "contrail", "instrument", "car", "track", "toy", "emoji", "pet"];
+
+const TYPE_ORDER = [
+  "bundle", "outfit", "pickaxe", "emote", "glider", "backpack",
+  "wrap", "spray", "music", "loadingscreen", "contrail",
+  "instrument", "car", "track", "toy", "emoji", "pet"
+];
+
 const RARITIES = [
-  ["legendary", "Legendary", "#f0a030"], ["epic", "Epic", "#b44cff"],
-  ["rare", "Rare", "#2fa8ff"], ["uncommon", "Uncommon", "#5fd13a"],
+  ["legendary", "Legendary", "#f0a030"],
+  ["epic", "Epic", "#b44cff"],
+  ["rare", "Rare", "#2fa8ff"],
+  ["uncommon", "Uncommon", "#5fd13a"],
   ["common", "Common", "#9aa3b2"]
 ];
-const OPTS = { t: [], se: [], r: RARITIES.map(([v, l, c]) => ({ v, l, c })) };
+
+const OPTS = {
+  t: [],
+  se: [],
+  r: RARITIES.map(([v, l, c]) => ({ v, l, c }))
+};
+
 const DD_NAMES = { t: "Type", se: "Season", r: "Rarity" };
 const state = { q: "", r: "", f: "", s: "default", t: "", se: "" };
 const $ = id => document.getElementById(id);
@@ -253,9 +328,14 @@ const $ = id => document.getElementById(id);
 function buildFilters() {
   const rank = t => TYPE_ORDER.indexOf(t) < 0 ? 99 : TYPE_ORDER.indexOf(t);
   const types = [...new Set(items.map(i => i.type))].sort((a, b) => rank(a) - rank(b));
+
   OPTS.t = types.map(t => ({ v: t, l: TYPE_LABELS[t] || t }));
+
   const seen = new Map();
-  items.forEach(i => { if (i.seasonLabel) seen.set(i.seasonLabel, [Number(i.chapter), Number(i.season)]); });
+  items.forEach(i => {
+    if (i.seasonLabel) seen.set(i.seasonLabel, [Number(i.chapter), Number(i.season)]);
+  });
+
   OPTS.se = [...seen.entries()]
     .sort((a, b) => a[1][0] - b[1][0] || a[1][1] - b[1][1])
     .map(([value]) => ({ v: value, l: value }));
@@ -265,8 +345,10 @@ function ripple(el, e) {
   const rect = el.getBoundingClientRect();
   const diameter = Math.max(rect.width, rect.height);
   const span = document.createElement("span");
+
   span.className = "rip";
   span.style.cssText = `width:${diameter}px;height:${diameter}px;left:${e.clientX - rect.left - diameter / 2}px;top:${e.clientY - rect.top - diameter / 2}px`;
+
   el.appendChild(span);
   setTimeout(() => span.remove(), 600);
 }
@@ -274,12 +356,15 @@ function ripple(el, e) {
 function placeThumb() {
   const button = document.querySelector(".seg button.on");
   const thumb = $("thumb");
+
   if (!button || !thumb) return;
+
   thumb.style.width = button.offsetWidth + "px";
   thumb.style.transform = `translateX(${button.offsetLeft}px)`;
 }
 
 let openKey = null;
+
 function closeMenu() {
   $("menu").classList.remove("open");
   document.querySelectorAll(".ddbtn").forEach(button => button.classList.remove("open"));
@@ -288,22 +373,28 @@ function closeMenu() {
 
 function openMenu(key, button) {
   if (openKey === key) return closeMenu();
+
   closeMenu();
+
   const menu = $("menu");
   const options = [{ v: "", l: "All " + DD_NAMES[key], all: true }].concat(OPTS[key]);
+
   menu.className = "menu" + (key === "se" ? " grid2" : "");
+
   menu.innerHTML = options.map((option, index) =>
     `<button class="opt${option.all ? " all" : ""}${state[key] === option.v ? " sel" : ""}" data-v="${safe(option.v)}" style="--d:${index * 28}ms">` +
     (option.c ? `<span class="dot" style="--dc:${option.c}"></span>` : "") +
     `${safe(option.l)}<span class="chk">✓</span></button>`
   ).join("");
-  const wrap = $("filters").getBoundingClientRect();
-  const rect = button.getBoundingClientRect();
-  const width = Math.min(key === "se" ? 260 : 220, wrap.width);
-  menu.style.width = width + "px";
-  menu.style.left = Math.max(0, Math.min(rect.left - wrap.left, wrap.width - width)) + "px";
-  menu.style.top = (rect.bottom - wrap.top + 2) + "px";
+
+  // The dropdown now stays in the normal layout flow.
+  // It no longer overlaps the shop cards.
+  menu.style.width = "100%";
+  menu.style.left = "";
+  menu.style.top = "";
+
   void menu.offsetWidth;
+
   menu.classList.add("open");
   button.classList.add("open");
   openKey = key;
@@ -311,36 +402,53 @@ function openMenu(key, button) {
 
 function getVisibleItems() {
   let result = [...items];
+
   if (state.q) result = result.filter(item => item.name.toLowerCase().includes(state.q));
   if (state.r) result = result.filter(item => item.rarity === state.r);
   if (state.t) result = result.filter(item => item.type === state.t);
   if (state.se) result = result.filter(item => item.seasonLabel === state.se);
   if (state.f === "new") result = result.filter(item => item.isNew);
+
   if (state.s === "low") result.sort((a, b) => a.price - b.price);
   if (state.s === "high") result.sort((a, b) => b.price - a.price);
+
   return result;
 }
 
 function render() {
   const grid = $("grid");
   const visible = getVisibleItems();
+
   $("count").textContent = `${visible.length} items`;
+
   const groups = new Map();
+
   visible.forEach(item => {
     const section = item.section || "Other";
     if (!groups.has(section)) groups.set(section, []);
     groups.get(section).push(item);
   });
+
   if (!visible.length) {
     grid.innerHTML = "";
     $("msg").textContent = "No items found. Try changing your filters.";
     return;
   }
+
   $("msg").textContent = "";
+
   grid.innerHTML = [...groups.entries()].map(([title, sectionItems]) => {
     const cards = sectionItems.map((item, index) => {
-      const color = ({ legendary: "#f0a030", epic: "#b44cff", rare: "#2fa8ff", uncommon: "#5fd13a", common: "#9aa3b2" })[item.rarity] || "#e84a8a";
+      const color = ({
+        legendary: "#f0a030",
+        epic: "#b44cff",
+        rare: "#2fa8ff",
+        uncommon: "#5fd13a",
+        common: "#9aa3b2"
+      })[item.rarity] || "#e84a8a";
+
       const selectedClass = item.isNew ? "new-item" : "";
+
       return `<article class="item ${selectedClass}" style="--c:${color};--d:${Math.min(index, 24) * 40}ms">
         ${item.isNew ? '<span class="badge">NEW</span>' : ""}
         ${item.img ? `<img src="${safe(item.img)}" alt="${safe(item.name)}" loading="lazy" data-e="${safe(item.emoji)}" onerror="this.outerHTML='<div class=ph>'+this.dataset.e+'</div>'">` : `<div class="ph">${safe(item.emoji)}</div>`}
@@ -354,21 +462,36 @@ function render() {
         </div>
       </article>`;
     }).join("");
+
     return `<section class="shop-section"><h2 class="section-title">${safe(title)}<span class="section-count">${sectionItems.length}</span></h2><div class="grid">${cards}</div></section>`;
   }).join("");
+
   updateCountdowns();
 }
 
 function openItemModal(uid) {
   const item = items.find(candidate => candidate.uid === uid);
   if (!item) return;
+
   const modal = $("itemModal");
   const content = $("modalContent");
   const season = item.seasonLabel || "Not available";
   const description = item.description || "No description available.";
-  const color = ({ legendary: "#f0a030", epic: "#b44cff", rare: "#2fa8ff", uncommon: "#5fd13a", common: "#9aa3b2" })[item.rarity] || "#e84a8a";
-  const art = item.img ? `<img class="modal-art" src="${safe(item.img)}" alt="${safe(item.name)}">` : `<div class="modal-art ph">${safe(item.emoji || "🎮")}</div>`;
+
+  const color = ({
+    legendary: "#f0a030",
+    epic: "#b44cff",
+    rare: "#2fa8ff",
+    uncommon: "#5fd13a",
+    common: "#9aa3b2"
+  })[item.rarity] || "#e84a8a";
+
+  const art = item.img
+    ? `<img class="modal-art" src="${safe(item.img)}" alt="${safe(item.name)}">`
+    : `<div class="modal-art ph">${safe(item.emoji || "🎮")}</div>`;
+
   content.innerHTML = `${art}<h2 class="modal-name" id="modalName">${safe(item.name)}</h2><div class="modal-rarity" style="color:${color}">${safe(item.rarityLabel || "Item")}</div><div class="modal-details"><div class="modal-detail"><small>Type</small><strong>${safe(TYPE_LABELS[item.type] || item.type || "Other")}</strong></div><div class="modal-detail"><small>Introduced in</small><strong>${safe(season)}</strong></div><div class="modal-detail"><small>Shop section</small><strong>${safe(item.section || "Other")}</strong></div><div class="modal-detail"><small>Offer ID</small><strong>${safe(item.itemId || "Not available")}</strong></div></div><div class="modal-description"><small>Description</small><p>${safe(description)}</p></div><div class="modal-leaves"><small>Leaves in</small><strong data-countdown="${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? new Date(item.leaveAt).getTime() : ""}">${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Calculating…" : "End time unavailable"}</strong><span>${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Ends: " + safe(new Date(item.leaveAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })) : "The API did not provide an end time for this offer."}</span></div><div class="modal-price">${safe(Number(item.price || 0).toLocaleString("en-US"))} V-Bucks</div>`;
+
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   updateCountdowns();
@@ -378,15 +501,24 @@ function openItemModal(uid) {
 
 function updateCountdowns() {
   const now = Date.now();
+
   document.querySelectorAll("[data-countdown]").forEach(element => {
     const end = Number(element.dataset.countdown);
     if (!Number.isFinite(end) || end <= 0) return;
+
     let remaining = Math.max(0, Math.floor((end - now) / 1000));
-    const days = Math.floor(remaining / 86400); remaining %= 86400;
-    const hours = Math.floor(remaining / 3600); remaining %= 3600;
+    const days = Math.floor(remaining / 86400);
+    remaining %= 86400;
+
+    const hours = Math.floor(remaining / 3600);
+    remaining %= 3600;
+
     const minutes = Math.floor(remaining / 60);
     const seconds = remaining % 60;
-    element.textContent = end <= now ? "Offer ended" : `${days}d ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
+
+    element.textContent = end <= now
+      ? "Offer ended"
+      : `${days}d ${String(hours).padStart(2,"0")}h ${String(minutes).padStart(2,"0")}m ${String(seconds).padStart(2,"0")}s`;
   });
 }
 
@@ -403,20 +535,24 @@ function wire() {
 
   $("grid").addEventListener("click", event => {
     const reactionButton = event.target.closest("[data-reaction]");
+
     if (reactionButton) {
       event.preventDefault();
       event.stopPropagation();
       toggleReaction(reactionButton.dataset.reactionKey, reactionButton.dataset.reaction);
       return;
     }
+
     const button = event.target.closest("[data-view-item]");
     if (button) openItemModal(button.dataset.viewItem);
   });
 
   $("modalClose").addEventListener("click", closeItemModal);
+
   $("itemModal").addEventListener("click", event => {
     if (event.target === $("itemModal")) closeItemModal();
   });
+
   document.addEventListener("keydown", event => {
     if (event.key === "Escape" && $("itemModal").classList.contains("open")) closeItemModal();
   });
@@ -445,9 +581,13 @@ function wire() {
   $("menu").addEventListener("click", event => {
     const option = event.target.closest(".opt");
     if (!option) return;
+
     const key = openKey;
     state[key] = option.dataset.v;
-    document.querySelector('.ddbtn[data-dd="' + key + '"]').classList.toggle("active", state[key] !== "");
+
+    document.querySelector('.ddbtn[data-dd="' + key + '"]')
+      .classList.toggle("active", state[key] !== "");
+
     closeMenu();
     render();
   });
@@ -455,6 +595,7 @@ function wire() {
   document.addEventListener("click", event => {
     if (openKey && !event.target.closest("#filters")) closeMenu();
   });
+
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeMenu();
   });
@@ -467,6 +608,7 @@ function wire() {
   });
 
   const sortButtons = document.querySelectorAll("[data-sort]");
+
   sortButtons.forEach(button => button.addEventListener("click", () => {
     sortButtons.forEach(other => other.classList.remove("on"));
     button.classList.add("on");
@@ -476,22 +618,41 @@ function wire() {
   }));
 
   placeThumb();
+
   window.addEventListener("resize", placeThumb);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeThumb);
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(placeThumb);
+  }
 }
 
 async function init() {
   try {
     const data = await loadShop();
+
     items = parse(data);
     buildFilters();
+
     const date = data.date ? new Date(data.date) : new Date();
-    $("updated").textContent = "Last updated: " + date.toLocaleDateString("en-US") + " • " + items.length + " items • " + items.filter(item => item.isNew).length + " new";
+
+    $("updated").textContent =
+      "Last updated: " + date.toLocaleDateString("en-US") +
+      " • " + items.length + " items • " +
+      items.filter(item => item.isNew).length + " new";
+
     render();
   } catch (error) {
     $("updated").textContent = "";
-    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
-    $("msg").innerHTML = "Failed to load the shop.<br><small>" + String(error.message || error).replace(/</g, "&lt;") + "</small><br><br><button onclick=\"location.reload()\" style=\"padding:8px 16px;border-radius:8px;border:0;background:#7c5cff;color:#fff;font-size:1rem\">Retry</button>";
+
+    try {
+      localStorage.removeItem(CACHE_KEY);
+    } catch (e) {}
+
+    $("msg").innerHTML =
+      "Failed to load the shop.<br><small>" +
+      String(error.message || error).replace(/</g, "&lt;") +
+      "</small><br><br><button onclick=\"location.reload()\" style=\"padding:8px 16px;border-radius:8px;border:0;background:#7c5cff;color:#fff;font-size:1rem\">Retry</button>";
+
     console.error(error);
   }
 }
@@ -506,34 +667,51 @@ init();
 (() => {
   const switcher = document.getElementById("themeSwitcher");
   if (!switcher) return;
+
   const options = switcher.querySelectorAll(".theme-option");
   const storageKey = "fortniteShopTheme";
 
   function applyTheme(theme, save = true) {
     const selectedTheme = theme === "light" ? "light" : "dark";
+
     document.body.classList.toggle("light-mode", selectedTheme === "light");
     switcher.classList.toggle("light-selected", selectedTheme === "light");
+
     options.forEach(button => {
       const active = button.dataset.theme === selectedTheme;
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
+
     if (save) {
-      try { localStorage.setItem(storageKey, selectedTheme); } catch (_) {}
+      try {
+        localStorage.setItem(storageKey, selectedTheme);
+      } catch (_) {}
     }
   }
 
-  options.forEach(button => button.addEventListener("click", () => applyTheme(button.dataset.theme)));
+  options.forEach(button =>
+    button.addEventListener("click", () => applyTheme(button.dataset.theme))
+  );
+
   let savedTheme = "dark";
-  try { savedTheme = localStorage.getItem(storageKey) || "dark"; } catch (_) {}
+
+  try {
+    savedTheme = localStorage.getItem(storageKey) || "dark";
+  } catch (_) {}
+
   applyTheme(savedTheme, false);
 })();
 
 (() => {
   const intro = document.getElementById("introScreen");
   if (!intro) return;
+
   window.setTimeout(() => intro.classList.add("intro-burst"), 2200);
+
   intro.addEventListener("animationend", event => {
-    if (event.target === intro && event.animationName === "fractureScreenBurst") intro.remove();
+    if (event.target === intro && event.animationName === "fractureScreenBurst") {
+      intro.remove();
+    }
   });
 })();
