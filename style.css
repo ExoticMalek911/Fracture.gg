@@ -2064,3 +2064,120 @@ body.light-mode .item-modal .modal-leaves span {
 .google-signin svg{width:17px;height:17px;flex:0 0 17px}
 .account-status{font-size:.65rem;color:var(--muted)}
 @media(max-width:480px){.google-signin{min-height:40px;padding:8px 13px}}
+
+
+/* Google account access and centered connect alert */
+.site-header .account-area {
+  position: fixed;
+  z-index: 1200;
+  top: 18px;
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+}
+.site-header .account-status {
+  padding-left: 3px;
+  text-align: left;
+}
+.google-alert-backdrop {
+  position: fixed;
+  z-index: 3000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(3, 5, 12, .72);
+  backdrop-filter: blur(9px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .22s ease, visibility .22s ease;
+}
+.google-alert-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+.google-alert {
+  width: min(100%, 430px);
+  padding: 30px;
+  border: 1px solid rgba(164, 139, 255, .28);
+  border-radius: 22px;
+  background: linear-gradient(145deg, #1b2135, #101522);
+  box-shadow: 0 28px 90px rgba(0,0,0,.55), inset 0 1px rgba(255,255,255,.06);
+  text-align: center;
+  transform: translateY(12px) scale(.98);
+  transition: transform .22s ease;
+}
+.google-alert-backdrop.open .google-alert {
+  transform: translateY(0) scale(1);
+}
+.google-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 17px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 15px;
+  background: rgba(255,255,255,.07);
+  color: #fff;
+  font-size: 1.45rem;
+  font-weight: 850;
+}
+.google-alert h2 {
+  margin-bottom: 10px;
+  color: #f4f5ff;
+  font-size: 1.25rem;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+.google-alert p {
+  color: #aab3c9;
+  font-size: .88rem;
+  line-height: 1.65;
+}
+.google-alert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 23px;
+}
+.google-alert-actions button {
+  min-height: 44px;
+  padding: 11px 16px;
+  border-radius: 11px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  transition: .18s ease;
+}
+.google-alert-connect {
+  border: 1px solid rgba(160, 137, 255, .45);
+  background: linear-gradient(135deg, #9275ff, #684de0);
+  color: #fff;
+  box-shadow: 0 7px 20px rgba(124,92,255,.25);
+}
+.google-alert-connect:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.google-alert-close {
+  border: 1px solid rgba(164,176,215,.15);
+  background: rgba(255,255,255,.045);
+  color: #b8c0d4;
+}
+.google-alert-close:hover { background: rgba(255,255,255,.09); color: #fff; }
+body.light-mode .google-alert {
+  border-color: rgba(105,83,210,.2);
+  background: linear-gradient(145deg, #fff, #f0effa);
+  box-shadow: 0 28px 90px rgba(32,27,65,.25);
+}
+body.light-mode .google-alert h2 { color: #17172a; }
+body.light-mode .google-alert p { color: #62647b; }
+body.light-mode .google-alert-close { color: #55566c; }
+@media (max-width: 700px) {
+  .site-header .account-area { top: 10px; left: 10px; }
+  .site-header .google-signin { min-height: 38px; padding: 7px 10px; font-size: .68rem; }
+  .site-header .account-status { max-width: 170px; font-size: .58rem; }
+  .google-alert { padding: 25px 21px; }
+}
