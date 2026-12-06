@@ -678,7 +678,7 @@ wire();
 updateCountdowns();
 setInterval(updateCountdowns, 1000);
 initReactions();
-init();
+// Shop initialization starts after free feature setup.
 
 (() => {
   const switcher = document.getElementById("themeSwitcher");
@@ -817,4 +817,5 @@ init();
   setTimeout(styleGrid,0);
   const obs=new MutationObserver(()=>{let n=items.length;if(!n)return;items.forEach(x=>{if(!x.series)x.series="";if(!x.setName)x.setName="";});});
   obs.observe($("grid"),{childList:true});
+  init();
 })();
