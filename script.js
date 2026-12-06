@@ -158,6 +158,9 @@ function parse(data) {
       const offer = entry.offerId || cosmetic.id || `${index}-${subIndex}`;
       const leaveAt = entry.outDate || entry.endDate || entry.offerEndDate || "";
       const description = cosmetic.description || cosmetic.shortDescription || "No description available.";
+      const series = cosmetic.series?.value || cosmetic.series?.name || "";
+      const setName = cosmetic.set?.value || cosmetic.set?.name || "";
+      const releaseDate = cosmetic.releaseDate || cosmetic.added || "";
       const uid = `${offer}-${index}-${subIndex}`;
 
       output.push({
@@ -178,6 +181,9 @@ function parse(data) {
         sectionOrder,
         leaveAt,
         description,
+        series,
+        setName,
+        releaseDate,
         emoji: cosmetic._emoji || entry._emoji || "🎮"
       });
     });
@@ -468,6 +474,7 @@ function render() {
           <div class="leaves-countdown"><b>Leaves in</b><span class="timer" data-countdown="${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? new Date(item.leaveAt).getTime() : ""}">${item.leaveAt ? "Calculating…" : "End time unavailable"}</span><span class="end-date">${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Ends: " + safe(new Date(item.leaveAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })) : ""}</span></div>
           <div class="price">${item.regular > item.price ? `<s>${item.regular.toLocaleString("en-US")}</s>` : ""}${item.price.toLocaleString("en-US")} <img class="vb" src="${VBUCKS_ICON}" alt="V-Bucks" onerror="this.outerHTML='<span class=vbf>V</span>'"></div>
           ${reactionButtonsHTML(item)}
+          ${window.__fractureFeatureControls ? window.__fractureFeatureControls(item) : ""}
           <button class="view-btn" type="button" data-view-item="${safe(item.uid)}">VIEW ITEM</button>
         </div>
       </article>`;
@@ -723,4 +730,84 @@ init();
       intro.remove();
     }
   });
+})();
+
+
+/* Free Fracture.gg tools */
+(() => {
+  const K = { fav:"fracture_favorites", owned:"fracture_owned", recent:"fracture_recent", seen:"fracture_seen", alerts:"fracture_alerts" };
+  const read = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e) { return d; } };
+  const save = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch(e) {} };
+  let fav=read(K.fav,[]), owned=read(K.owned,[]), recent=read(K.recent,[]), seen=read(K.seen,{}), favOnly=false, ownedOnly=false, list=false;
+  const key = x => String(x.itemId || x.uid || x.name);
+  const has = (arr,x) => arr.includes(key(x));
+  const panel = html => { let p=$("featurePanel"); if(!p)return; p.innerHTML=html; p.hidden=false; p.scrollIntoView({behavior:"smooth",block:"nearest"}); };
+  function toolbar() {
+    if($("featureToolbar"))return;
+    let el=document.createElement("section"); el.id="featureToolbar"; el.className="feature-toolbar";
+    el.innerHTML='<div class="feature-heading"><span>YOUR SHOP TOOLS</span><small>Free features</small></div><div class="feature-actions"><button data-tool="fav">♡ Favorites <b id="favCount">0</b></button><button data-tool="owned">✓ Owned <b id="ownedCount">0</b></button><button data-tool="random">🎲 Random item</button><button data-tool="summary">☰ Shop summary</button><button data-tool="stats">▥ Rarity stats</button><button data-tool="calc">＋ Value calculator</button><button data-tool="recent">◷ Recently viewed</button><button data-tool="view">▦ Grid / list</button><button data-tool="alerts">♢ Shop alerts</button></div><div class="advanced-filters"><label>Series <select id="seriesFilter"><option value="">All series</option></select></label><label>Set <select id="setFilter"><option value="">All sets</option></select></label><label>Release date <select id="releaseFilter"><option value="">Any release date</option><option value="yes">Has release date</option><option value="no">No release date data</option></select></label></div><div id="featurePanel" class="feature-panel" hidden></div>';
+    $("grid").before(el);
+    el.addEventListener("click",action);
+    ["seriesFilter","setFilter","releaseFilter"].forEach(id=>$(id).addEventListener("change",render));
+  }
+  function counts(){ if($("favCount"))$("favCount").textContent=fav.length; if($("ownedCount"))$("ownedCount").textContent=owned.length; $("grid").classList.toggle("list-view",list); }
+  function controls(x){return '<div class="item-feature-buttons"><button data-fav="'+safe(x.uid)+'" title="Favorite">'+(has(fav,x)?"♥":"♡")+'</button><button data-owned="'+safe(x.uid)+'">'+(has(owned,x)?"✓ Owned":"+ Owned")+'</button><button data-copy="'+safe(x.uid)+'">Copy</button><button data-share="'+safe(x.uid)+'">Share</button></div>';}
+  function action(e){
+    let b=e.target.closest("[data-tool]"); if(!b)return;
+    let a=b.dataset.tool;
+    if(a==="fav"){favOnly=!favOnly;ownedOnly=false;render();return;}
+    if(a==="owned"){ownedOnly=!ownedOnly;favOnly=false;render();return;}
+    if(a==="view"){list=!list;counts();return;}
+    if(a==="random"){let a=getVisibleItems();if(a.length)openItemModal(a[Math.floor(Math.random()*a.length)].uid);return;}
+    if(a==="summary"){let sum=items.reduce((n,x)=>n+x.price,0),fresh=items.filter(x=>x.isNew).length;panel('<h3>Today’s shop summary</h3><div class="feature-metrics"><div><b>'+items.length+'</b><span>Items</span></div><div><b>'+fresh+'</b><span>New items</span></div><div><b>'+sum.toLocaleString()+'</b><span>Total V-Bucks</span></div></div>');return;}
+    if(a==="stats"){let c={};items.forEach(x=>c[x.rarityLabel]=(c[x.rarityLabel]||0)+1);panel('<h3>Rarity statistics</h3>'+Object.keys(c).sort((x,y)=>c[y]-c[x]).map(x=>'<div class="stat-line"><span>'+safe(x)+'</span><b>'+c[x]+'</b><i style="width:'+(c[x]/items.length*100)+'%"></i></div>').join(""));return;}
+    if(a==="calc"){let ownedNow=items.filter(x=>has(owned,x)),value=ownedNow.reduce((n,x)=>n+x.price,0);panel('<h3>Shop value calculator</h3><p>Based on items you marked as owned.</p><div class="feature-metrics"><div><b>'+value.toLocaleString()+'</b><span>V-Bucks owned value</span></div><div><b>'+ownedNow.length+'</b><span>Owned items in today’s shop</span></div></div>');return;}
+    if(a==="recent"){let r=recent.map(k=>items.find(x=>key(x)===k)).filter(Boolean);panel('<h3>Recently viewed</h3>'+(r.length?r.map(x=>'<p>'+safe(x.name)+' — '+x.price+' V-Bucks</p>').join(""):'<p>Open an item to add it here.</p>'));return;}
+    if(a==="alerts"){let enabled=read(K.alerts,false);save(K.alerts,!enabled);if(!enabled&&"Notification"in window&&Notification.permission==="default")Notification.requestPermission();panel('<h3>Shop alerts</h3><p>'+(enabled?'Alerts turned off.':'Alerts enabled on this device. Allow browser notifications if you want system alerts.')+'</p>');}
+  }
+  const oldVisible=getVisibleItems;
+  getVisibleItems=function(){
+    let out=oldVisible();
+    if(favOnly)out=out.filter(x=>has(fav,x));
+    if(ownedOnly)out=out.filter(x=>has(owned,x));
+    let series=$("seriesFilter")?.value||"",set=$("setFilter")?.value||"",date=$("releaseFilter")?.value||"";
+    if(series)out=out.filter(x=>x.series===series);
+    if(set)out=out.filter(x=>x.setName===set);
+    if(date==="yes")out=out.filter(x=>!!x.releaseDate);
+    if(date==="no")out=out.filter(x=>!x.releaseDate);
+    return out;
+  };
+  const oldRender=render;
+  render=function(){oldRender();counts();};
+  const oldOpen=openItemModal;
+  openItemModal=function(uid){
+    let x=items.find(y=>y.uid===uid);
+    if(x){recent=[key(x),...recent.filter(y=>y!==key(x))].slice(0,12);save(K.recent,recent);}
+    oldOpen(uid);
+  };
+  const originalInit=init;
+  init=async function(){
+    toolbar();
+    let g=$("grid");g.innerHTML='<div class="skeleton-grid">'+Array.from({length:8},()=>'<div class="skeleton-card"><i></i><b></b><span></span></div>').join("")+'</div>';
+    await originalInit();
+    let series=[...new Set(items.map(x=>x.series).filter(Boolean))],sets=[...new Set(items.map(x=>x.setName).filter(Boolean))];
+    [["seriesFilter",series,"All series"],["setFilter",sets,"All sets"]].forEach(([id,values,label])=>{let s=$(id);if(!s)return;s.innerHTML='<option value="">'+label+'</option>'+values.sort().map(v=>'<option>'+safe(v)+'</option>').join("");});
+    let now=Date.now(),changed=false;
+    items.forEach(x=>{let k=key(x);if(!seen[k]){seen[k]={first:now,last:now,count:1};changed=true;}else if(now-seen[k].last>20*3600000){seen[k].last=now;seen[k].count++;changed=true;}});
+    if(changed)save(K.seen,seen);
+    if(read(K.alerts,false)&&"Notification"in window&&Notification.permission==="granted"){let n=items.filter(x=>x.isNew).length;if(n)new Notification("Fracture.gg shop update",{body:n+" new items marked today."});}
+  };
+  $("grid").addEventListener("click",e=>{
+    let b=e.target.closest("[data-fav],[data-owned],[data-copy],[data-share]");if(!b)return;
+    let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
+    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)):[...fav,key(x)];save(K.fav,fav);render();}
+    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)):[...owned,key(x)];save(K.owned,owned);render();}
+    if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
+    if(b.dataset.share){let u=new URL(location.href);u.hash="item="+encodeURIComponent(key(x));if(navigator.share)navigator.share({title:x.name,url:u.href}).catch(()=>{});else navigator.clipboard?.writeText(u.href);}
+  });
+  document.addEventListener("DOMContentLoaded",toolbar);
+  const styleGrid=()=>{let g=$("grid");if(g)g.classList.toggle("list-view",list);};
+  setTimeout(styleGrid,0);
+  const obs=new MutationObserver(()=>{let n=items.length;if(!n)return;items.forEach(x=>{if(!x.series)x.series="";if(!x.setName)x.setName="";});});
+  obs.observe($("grid"),{childList:true});
 })();
