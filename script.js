@@ -236,6 +236,26 @@ async function initReactions() {
   }
 }
 
+
+async function updateAccountUI(user) {
+  const button=document.getElementById("googleSignIn");
+  const status=document.getElementById("accountStatus");
+  if(!button||!status)return;
+  if(!user){button.disabled=true;button.querySelector("span").textContent="Connecting...";status.textContent="Connecting guest account";return;}
+  let hasGoogle=false;
+  try{const {data}=await supabaseClient.auth.getUserIdentities();hasGoogle=!!data?.identities?.some(identity=>identity.provider==="google");}catch(_){}
+  if(hasGoogle){button.disabled=true;button.querySelector("span").textContent="Google connected";status.textContent=user.email||"Google account connected";}
+  else{button.disabled=false;button.querySelector("span").textContent=user.is_anonymous?"Continue with Google":"Link Google account";status.textContent=user.is_anonymous?"Guest account · save your account":(user.email||"Signed in");}
+}
+async function connectGoogleAccount(){
+  const button=document.getElementById("googleSignIn"),status=document.getElementById("accountStatus");
+  if(!supabaseClient||!button)return;
+  button.disabled=true;button.querySelector("span").textContent="Redirecting to Google...";
+  if(status)status.textContent="Opening secure Google sign-in";
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.linkIdentity({provider:"google",options:{redirectTo}});
+  if(error){console.error("Google account linking failed:",error);button.disabled=false;button.querySelector("span").textContent="Continue with Google";if(status)status.textContent=error.message;alert("Google sign-in could not start: "+error.message+"\n\nCheck that Manual Identity Linking is enabled in Supabase Auth settings.");}
+}
 async function refreshReactions() {
   if (!supabaseClient) return;
 
@@ -677,7 +697,15 @@ startShopCountdown();
 wire();
 updateCountdowns();
 setInterval(updateCountdowns, 1000);
-initReactions();
+initReactions().then(async()=>{
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  await updateAccountUI(session?.user||null);
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+    updateAccountUI(session?.user||null);
+    if(session?.user?.id){visitorId=session.user.id;refreshReactions();}
+  });
+});
+document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleAccount);
 // Shop initialization starts after free feature setup.
 
 (() => {
