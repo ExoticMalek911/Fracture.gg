@@ -1712,3 +1712,296 @@ body.light-mode .view-btn {
     font-size: .62rem;
   }
 }
+
+
+/* Fracture.gg — redesigned View Item experience */
+.item-modal {
+  width: min(820px, 100%);
+  max-height: min(88vh, 900px);
+  padding: 30px;
+  border-color: rgba(164, 139, 255, .25);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(124,92,255,.19), transparent 42%),
+    radial-gradient(ellipse at 100% 0%, rgba(67,135,255,.09), transparent 38%),
+    linear-gradient(145deg, #1b2236 0%, #101625 72%);
+  box-shadow: 0 35px 110px rgba(0,0,0,.72), inset 0 1px rgba(255,255,255,.07);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(146,117,255,.55) transparent;
+}
+
+.item-modal #modalContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: start;
+  gap: 12px 24px;
+  padding-top: 4px;
+}
+
+.item-modal .modal-art {
+  grid-column: 1;
+  grid-row: 1 / span 4;
+  align-self: stretch;
+  width: 100%;
+  height: 100%;
+  min-height: 350px;
+  max-height: 470px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.14), transparent 62%),
+    linear-gradient(145deg, rgba(11,16,29,.96), rgba(22,29,48,.92));
+  filter: drop-shadow(0 18px 25px rgba(0,0,0,.2));
+}
+
+.item-modal .modal-art.ph {
+  display: grid;
+  place-items: center;
+}
+
+.item-modal .modal-name {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  margin: 10px 0 0;
+  font-size: clamp(1.55rem, 3vw, 2.15rem);
+  line-height: 1.08;
+  letter-spacing: -.055em;
+  overflow-wrap: anywhere;
+}
+
+.item-modal .modal-rarity {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: start;
+  margin: 0 0 5px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, currentColor 11%, transparent);
+  font-size: .66rem;
+  letter-spacing: .15em;
+}
+
+.item-modal .modal-details {
+  grid-column: 2;
+  grid-row: 3 / span 2;
+  align-self: start;
+  gap: 9px;
+}
+
+.item-modal .modal-detail {
+  min-width: 0;
+  padding: 12px;
+  border-color: rgba(160,172,210,.12);
+  border-radius: 13px;
+  background: rgba(255,255,255,.045);
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.item-modal .modal-detail:hover {
+  transform: translateY(-2px);
+  border-color: rgba(151,126,255,.32);
+  background: rgba(124,92,255,.09);
+}
+
+.item-modal .modal-detail small,
+.item-modal .modal-description small,
+.item-modal .modal-leaves small {
+  color: #9ba6c1;
+  font-size: .59rem;
+  letter-spacing: .13em;
+}
+
+.item-modal .modal-detail strong {
+  display: block;
+  color: #f0f2fb;
+  font-size: .82rem;
+  line-height: 1.35;
+}
+
+.item-modal .modal-description,
+.item-modal .modal-leaves {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  padding: 15px 17px;
+  border-color: rgba(160,172,210,.13);
+  border-radius: 14px;
+  background: rgba(255,255,255,.035);
+}
+
+.item-modal .modal-description p {
+  color: #c5cde0;
+  font-size: .86rem;
+  line-height: 1.7;
+}
+
+.item-modal .modal-leaves {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 14px;
+}
+
+.item-modal .modal-leaves small {
+  grid-column: 1 / -1;
+}
+
+.item-modal .modal-leaves strong {
+  color: #f3f0ff;
+  font-size: .95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.item-modal .modal-leaves span {
+  color: #929db7;
+  font-size: .68rem;
+  text-align: right;
+}
+
+.item-modal .modal-price {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 2px 0 0;
+  padding: 15px 18px;
+  border: 1px solid rgba(244,201,82,.28);
+  border-radius: 14px;
+  background: linear-gradient(110deg, rgba(244,201,82,.13), rgba(244,201,82,.045));
+  color: #ffe08a;
+  font-size: 1.35rem;
+  letter-spacing: -.025em;
+  text-shadow: 0 3px 16px rgba(244,201,82,.12);
+}
+
+.item-modal .modal-price::before {
+  content: "◈";
+  font-size: 1.05rem;
+  color: #f4c952;
+}
+
+.modal-close {
+  position: absolute;
+  top: 17px;
+  right: 17px;
+  float: none;
+  width: 39px;
+  height: 39px;
+  margin: 0;
+  border-color: rgba(255,255,255,.13);
+  border-radius: 12px;
+  background: rgba(255,255,255,.08);
+  backdrop-filter: blur(10px);
+}
+
+body.light-mode .item-modal {
+  border-color: rgba(112,88,205,.2);
+  background:
+    radial-gradient(ellipse at 12% 12%, rgba(124,92,255,.11), transparent 42%),
+    linear-gradient(145deg, #fff, #f3f4fc);
+  box-shadow: 0 30px 90px rgba(45,48,85,.22);
+}
+
+body.light-mode .item-modal .modal-art {
+  border-color: rgba(48,61,100,.1);
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(124,92,255,.12), transparent 62%),
+    #e9ebf5;
+}
+
+body.light-mode .item-modal .modal-detail,
+body.light-mode .item-modal .modal-description,
+body.light-mode .item-modal .modal-leaves {
+  border-color: rgba(48,61,100,.1);
+  background: rgba(75,82,125,.045);
+}
+
+body.light-mode .item-modal .modal-detail strong {
+  color: #252b40;
+}
+
+body.light-mode .item-modal .modal-description p {
+  color: #515b73;
+}
+
+body.light-mode .item-modal .modal-leaves strong {
+  color: #30294d;
+}
+
+body.light-mode .item-modal .modal-leaves span {
+  color: #68738d;
+}
+
+@media (max-width: 620px) {
+  .modal-backdrop {
+    padding: 10px;
+    align-items: center;
+  }
+
+  .item-modal {
+    width: 100%;
+    max-height: 92vh;
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .item-modal #modalContent {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+
+  .item-modal .modal-art {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: 290px;
+    aspect-ratio: 1.25 / 1;
+  }
+
+  .item-modal .modal-name,
+  .item-modal .modal-rarity,
+  .item-modal .modal-details,
+  .item-modal .modal-description,
+  .item-modal .modal-leaves,
+  .item-modal .modal-price {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .item-modal .modal-name {
+    padding-right: 35px;
+    margin-top: 3px;
+  }
+
+  .item-modal .modal-details {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .item-modal .modal-leaves {
+    grid-template-columns: 1fr;
+  }
+
+  .item-modal .modal-leaves span {
+    text-align: left;
+  }
+
+  .modal-close {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item-modal,
+  .item-modal .modal-detail,
+  .modal-close {
+    animation: none;
+    transition: none;
+  }
+}
