@@ -2049,3 +2049,8 @@ body.light-mode .item-modal .modal-leaves span {
 .modal-history small{color:#b7a5ff;font-size:.63rem;font-weight:850;text-transform:uppercase;letter-spacing:.08em}
 .modal-history strong{font-size:.77rem}.modal-history span{color:var(--muted);font-size:.68rem}
 @media(max-width:650px){.feature-toolbar{padding:13px}.feature-actions button{flex:1 1 calc(50% - 8px)}.advanced-filters{display:grid;grid-template-columns:1fr}.advanced-filters label{justify-content:space-between}.advanced-filters select{max-width:65%}.grid.list-view .item{grid-template-columns:88px minmax(0,1fr)}.grid.list-view .item>img,.grid.list-view .item>.ph{width:88px}.grid.list-view .item .view-btn{width:100%}}
+
+
+#backToTop{position:fixed;z-index:1000;right:22px;bottom:22px;width:44px;height:44px;border:1px solid rgba(180,160,255,.35);border-radius:14px;background:linear-gradient(145deg,#9275ff,#684de0);color:#fff;font-size:1.35rem;font-weight:900;box-shadow:0 8px 25px rgba(70,48,150,.35);opacity:0;visibility:hidden;transform:translateY(10px);transition:.22s}
+#backToTop.visible{opacity:1;visibility:visible;transform:none}
+#backToTop:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(70,48,150,.45)}
