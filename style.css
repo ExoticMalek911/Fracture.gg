@@ -1479,3 +1479,236 @@ body.light-mode .theme-option:hover {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Fracture card polish — December 2026 */
+.item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--c, var(--common)) 24%, rgba(164,175,210,.12));
+  border-bottom: 2px solid var(--c, var(--common));
+  border-radius: 19px;
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--c, var(--accent)) 8%, #1b2235), #101625 72%);
+  box-shadow: 0 12px 30px rgba(0,0,0,.2), inset 0 1px rgba(255,255,255,.055);
+  transition: transform .28s cubic-bezier(.2,.75,.25,1), border-color .28s, box-shadow .28s;
+}
+.item::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 8%, color-mix(in srgb, var(--c, var(--accent)) 25%, transparent), transparent 58%),
+    linear-gradient(180deg, rgba(255,255,255,.035), transparent 42%);
+  opacity: .9;
+}
+.item::after {
+  opacity: .55;
+}
+.item:hover {
+  transform: translateY(-7px) scale(1.012);
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 62%, rgba(255,255,255,.2));
+  box-shadow:
+    0 22px 44px rgba(0,0,0,.36),
+    0 0 28px color-mix(in srgb, var(--c, var(--accent)) 16%, transparent),
+    inset 0 1px rgba(255,255,255,.09);
+}
+.item > img,
+.item > .ph {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  aspect-ratio: 1 / 1;
+  padding: 15px;
+  background:
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--c, var(--accent)) 17%, transparent), transparent 67%),
+    linear-gradient(145deg, rgba(255,255,255,.055), rgba(5,9,18,.28));
+  transition: transform .45s cubic-bezier(.2,.75,.25,1), filter .45s;
+}
+.item:hover > img,
+.item:hover > .ph {
+  transform: scale(1.065);
+  filter: drop-shadow(0 12px 18px color-mix(in srgb, var(--c, var(--accent)) 24%, transparent));
+}
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 14px 15px;
+}
+.name {
+  min-height: 2.35em;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  white-space: normal;
+  line-height: 1.18;
+  font-size: .9rem;
+  letter-spacing: -.018em;
+}
+.rar {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 10px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--muted)) 30%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--c, var(--muted)) 10%, transparent);
+  color: var(--c, var(--muted));
+  font-size: .58rem;
+  letter-spacing: .105em;
+}
+.rar::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+.badge {
+  top: 12px;
+  left: 12px;
+  padding: 6px 9px;
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(229,45,99,.32);
+  backdrop-filter: blur(8px);
+}
+.leaves-countdown {
+  gap: 5px;
+  margin: 2px 0 12px;
+  padding: 10px 11px;
+  border: 1px solid rgba(160,172,210,.1);
+  border-radius: 10px;
+  background: rgba(4,8,17,.22);
+}
+.leaves-countdown b {
+  color: #aab4cc;
+  font-size: .55rem;
+  letter-spacing: .13em;
+}
+.timer {
+  color: #edf0ff;
+  font-size: .7rem;
+  font-weight: 750;
+  letter-spacing: .01em;
+}
+.end-date {
+  font-size: .56rem;
+}
+.price {
+  min-height: 39px;
+  gap: 7px;
+  margin-top: auto;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 23%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--c, var(--accent)) 9%, rgba(8,12,22,.7));
+  font-size: 1rem;
+}
+.price .vb {
+  margin-left: 1px;
+}
+.item-reactions {
+  gap: 6px;
+  margin-top: 10px;
+}
+.reaction-btn {
+  min-height: 31px;
+  padding: 4px 8px;
+  border-radius: 9px;
+  background: rgba(255,255,255,.045);
+}
+.reaction-btn:hover,
+.reaction-btn.selected {
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--c, var(--accent)) 14%, transparent);
+}
+.view-btn {
+  min-height: 41px;
+  margin-top: 10px;
+  border-radius: 11px;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--c, var(--accent)) 23%, #171d2d),
+    color-mix(in srgb, var(--c, var(--accent)) 11%, #171d2d));
+  box-shadow: inset 0 1px rgba(255,255,255,.07);
+}
+.view-btn:hover {
+  filter: brightness(1.16);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--c, var(--accent)) 17%, transparent);
+}
+body.light-mode .item {
+  background:
+    linear-gradient(155deg, color-mix(in srgb, var(--c, var(--common)) 5%, #fff), #f8f9fd 76%);
+  border-color: color-mix(in srgb, var(--c, var(--common)) 22%, rgba(48,61,100,.12));
+  box-shadow: 0 12px 28px rgba(32,43,76,.09), inset 0 1px #fff;
+}
+body.light-mode .item::before {
+  background:
+    radial-gradient(ellipse at 50% 8%, color-mix(in srgb, var(--c, var(--accent)) 13%, transparent), transparent 62%);
+}
+body.light-mode .item > img,
+body.light-mode .item > .ph {
+  background:
+    radial-gradient(ellipse at 50% 48%, color-mix(in srgb, var(--c, var(--accent)) 13%, transparent), transparent 68%),
+    linear-gradient(145deg, #fff, #f0f2f8);
+}
+body.light-mode .leaves-countdown {
+  border-color: rgba(48,61,100,.1);
+  background: rgba(48,61,100,.035);
+}
+body.light-mode .leaves-countdown b {
+  color: #69748d;
+}
+body.light-mode .timer {
+  color: #35405a;
+}
+body.light-mode .price {
+  border-color: color-mix(in srgb, var(--c, var(--accent)) 24%, transparent);
+  background: color-mix(in srgb, var(--c, var(--accent)) 8%, #fff);
+}
+body.light-mode .view-btn {
+  background: color-mix(in srgb, var(--c, var(--accent)) 12%, #fff);
+}
+@media (max-width: 700px) {
+  .item {
+    border-radius: 15px;
+  }
+  .item > img,
+  .item > .ph {
+    padding: 9px;
+  }
+  .info {
+    padding: 10px;
+  }
+  .name {
+    min-height: 2.3em;
+    font-size: .78rem;
+  }
+  .rar {
+    margin: 7px 0 9px;
+    padding: 4px 7px;
+    font-size: .53rem;
+  }
+  .leaves-countdown {
+    padding: 8px;
+  }
+  .timer {
+    font-size: .63rem;
+  }
+  .price {
+    min-height: 35px;
+    padding: 7px 8px;
+    font-size: .9rem;
+  }
+  .view-btn {
+    min-height: 37px;
+    font-size: .62rem;
+  }
+}
