@@ -3,7 +3,7 @@ const API = "https://fortnite-api.com/v2/shop";
 const USE_MOCK = false;
 const API_KEY = "";
 const VBUCKS_ICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%2710%27 fill=%27%23f5c84c%27/%3E%3Ctext x=%2712%27 y=%2716%27 text-anchor=%27middle%27 font-size=%2712%27 font-weight=%27bold%27 fill=%27%23705212%27%3EV%3C/text%3E%3C/svg%3E";
-const CACHE_KEY = "shop_cache_v2";
+const CACHE_KEY = "shop_cache_v3";
 const CACHE_HOURS = 3;
 const SUPABASE_URL = "https://wnqbxjrsaifjhrugsjvx.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_tFTA12wChX2DXa9YDlGXQA_WYyY2IO9";
@@ -128,6 +128,7 @@ function escapeHTML(value) {
   return safe(value);
 }
 
+/* Parse shop entries and preserve Fortnite's layout order. */
 function parse(data) {
   const output = [];
   const entries = data.entries || [];
@@ -148,7 +149,12 @@ function parse(data) {
       const price = Number(entry.finalPrice ?? entry.regularPrice ?? 0);
       const regular = Number(entry.regularPrice ?? price);
       const banner = entry.banner?.value || entry.banner?.backendValue || "";
-      const section = entry.section?.name || entry.section?.title || "Other";
+
+      const layout = entry.layout || {};
+      const section = layout.name || entry.section?.name || entry.section?.title || "Other";
+      const rawOrder = layout.index ?? entry.section?.index;
+      const sectionOrder = Number.isFinite(Number(rawOrder)) ? Number(rawOrder) : index;
+
       const offer = entry.offerId || cosmetic.id || `${index}-${subIndex}`;
       const leaveAt = entry.outDate || entry.endDate || entry.offerEndDate || "";
       const description = cosmetic.description || cosmetic.shortDescription || "No description available.";
@@ -169,9 +175,10 @@ function parse(data) {
         regular,
         isNew: /new/i.test(banner),
         section,
+        sectionOrder,
         leaveAt,
         description,
-        emoji: "🎮"
+        emoji: cosmetic._emoji || entry._emoji || "🎮"
       });
     });
   });
@@ -191,7 +198,6 @@ function reactionButtonsHTML(item) {
   return `<div class="item-reactions" data-reaction-group="${escapeHTML(key)}" aria-label="Reactions">${REACTION_OPTIONS.map(emoji => {
     const count = counts[emoji] || 0;
     const selected = mine === emoji;
-
     return `<button class="reaction-btn${selected ? " selected" : ""}" type="button" data-reaction="${emoji}" data-reaction-key="${escapeHTML(key)}" aria-label="${REACTION_LABELS[emoji]}: ${count}" aria-pressed="${selected}" title="${REACTION_LABELS[emoji]}"><span class="reaction-emoji">${emoji}</span><span class="reaction-count">${count}</span></button>`;
   }).join("")}</div>`;
 }
@@ -345,7 +351,6 @@ function ripple(el, e) {
   const rect = el.getBoundingClientRect();
   const diameter = Math.max(rect.width, rect.height);
   const span = document.createElement("span");
-
   span.className = "rip";
   span.style.cssText = `width:${diameter}px;height:${diameter}px;left:${e.clientX - rect.left - diameter / 2}px;top:${e.clientY - rect.top - diameter / 2}px`;
 
@@ -358,7 +363,6 @@ function placeThumb() {
   const thumb = $("thumb");
 
   if (!button || !thumb) return;
-
   thumb.style.width = button.offsetWidth + "px";
   thumb.style.transform = `translateX(${button.offsetLeft}px)`;
 }
@@ -375,26 +379,21 @@ function openMenu(key, button) {
   if (openKey === key) return closeMenu();
 
   closeMenu();
-
   const menu = $("menu");
   const options = [{ v: "", l: "All " + DD_NAMES[key], all: true }].concat(OPTS[key]);
 
   menu.className = "menu" + (key === "se" ? " grid2" : "");
-
   menu.innerHTML = options.map((option, index) =>
     `<button class="opt${option.all ? " all" : ""}${state[key] === option.v ? " sel" : ""}" data-v="${safe(option.v)}" style="--d:${index * 28}ms">` +
     (option.c ? `<span class="dot" style="--dc:${option.c}"></span>` : "") +
     `${safe(option.l)}<span class="chk">✓</span></button>`
   ).join("");
 
-  // The dropdown now stays in the normal layout flow.
-  // It no longer overlaps the shop cards.
   menu.style.width = "100%";
   menu.style.left = "";
   menu.style.top = "";
 
   void menu.offsetWidth;
-
   menu.classList.add("open");
   button.classList.add("open");
   openKey = key;
@@ -408,13 +407,13 @@ function getVisibleItems() {
   if (state.t) result = result.filter(item => item.type === state.t);
   if (state.se) result = result.filter(item => item.seasonLabel === state.se);
   if (state.f === "new") result = result.filter(item => item.isNew);
-
   if (state.s === "low") result.sort((a, b) => a.price - b.price);
   if (state.s === "high") result.sort((a, b) => b.price - a.price);
 
   return result;
 }
 
+/* Render sections in Fortnite's layout.index order. */
 function render() {
   const grid = $("grid");
   const visible = getVisibleItems();
@@ -425,8 +424,15 @@ function render() {
 
   visible.forEach(item => {
     const section = item.section || "Other";
-    if (!groups.has(section)) groups.set(section, []);
-    groups.get(section).push(item);
+
+    if (!groups.has(section)) {
+      groups.set(section, {
+        order: item.sectionOrder ?? 9999,
+        items: []
+      });
+    }
+
+    groups.get(section).items.push(item);
   });
 
   if (!visible.length) {
@@ -437,7 +443,11 @@ function render() {
 
   $("msg").textContent = "";
 
-  grid.innerHTML = [...groups.entries()].map(([title, sectionItems]) => {
+  const sortedGroups = [...groups.entries()].sort((a, b) => a[1].order - b[1].order);
+
+  grid.innerHTML = sortedGroups.map(([title, group]) => {
+    const sectionItems = group.items;
+
     const cards = sectionItems.map((item, index) => {
       const color = ({
         legendary: "#f0a030",
@@ -618,7 +628,6 @@ function wire() {
   }));
 
   placeThumb();
-
   window.addEventListener("resize", placeThumb);
 
   if (document.fonts && document.fonts.ready) {
