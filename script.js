@@ -785,6 +785,11 @@ init();
     let x=items.find(y=>y.uid===uid);
     if(x){recent=[key(x),...recent.filter(y=>y!==key(x))].slice(0,12);save(K.recent,recent);}
     oldOpen(uid);
+    if(x){
+      let history=seen[key(x)];
+      if(history){let box=document.createElement("div");box.className="modal-history";box.innerHTML="<small>Return tracker · this device</small><strong>Tracked since "+new Date(history.first).toLocaleDateString()+"</strong><span>Seen in "+history.count+" shop checks since tracking began.</span>";$("modalContent").appendChild(box);}
+      let art=$("modalContent").querySelector(".modal-art");if(art){art.title="Click to zoom";art.addEventListener("click",()=>art.classList.toggle("zoomed"));}
+    }
   };
   const originalInit=init;
   init=async function(){
