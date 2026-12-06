@@ -244,6 +244,7 @@ async function updateAccountUI(user) {
   if(!user){button.disabled=true;button.querySelector("span").textContent="Connecting...";status.textContent="Connecting guest account";return;}
   let hasGoogle=false;
   try{const {data}=await supabaseClient.auth.getUserIdentities();hasGoogle=!!data?.identities?.some(identity=>identity.provider==="google");}catch(_){}
+  window.__fractureGoogleConnected=hasGoogle;
   if(hasGoogle){button.disabled=true;button.querySelector("span").textContent="Google connected";status.textContent=user.email||"Google account connected";}
   else{button.disabled=false;button.querySelector("span").textContent=user.is_anonymous?"Continue with Google":"Link Google account";status.textContent=user.is_anonymous?"Guest account · save your account":(user.email||"Signed in");}
 }
@@ -286,7 +287,37 @@ async function refreshReactions() {
   });
 }
 
+
+// Center-screen prompt for features that require a linked Google account.
+function showGoogleConnectAlert() {
+  const modal=document.getElementById("googleConnectAlert");
+  if(!modal)return;
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden","false");
+}
+function closeGoogleConnectAlert() {
+  const modal=document.getElementById("googleConnectAlert");
+  if(!modal)return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden","true");
+}
+document.getElementById("googleAlertClose")?.addEventListener("click",closeGoogleConnectAlert);
+document.getElementById("googleConnectAlert")?.addEventListener("click",event=>{
+  if(event.target.id==="googleConnectAlert")closeGoogleConnectAlert();
+});
+document.getElementById("googleAlertConnect")?.addEventListener("click",()=>{
+  closeGoogleConnectAlert();
+  connectGoogleAccount();
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape")closeGoogleConnectAlert();
+});
+
 async function toggleReaction(key, emoji) {
+  if (!window.__fractureGoogleConnected) {
+    showGoogleConnectAlert();
+    return;
+  }
   if (!supabaseClient || !reactionsReady || reactionBusy.has(key)) return;
 
   reactionBusy.add(key);
@@ -836,6 +867,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   $("grid").addEventListener("click",e=>{
     let b=e.target.closest("[data-fav],[data-owned],[data-copy],[data-share]");if(!b)return;
     let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
+    if(b.dataset.fav&&!window.__fractureGoogleConnected){e.preventDefault();e.stopPropagation();showGoogleConnectAlert();return;}
     if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)):[...fav,key(x)];save(K.fav,fav);render();}
     if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)):[...owned,key(x)];save(K.owned,owned);render();}
     if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
