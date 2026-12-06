@@ -752,6 +752,7 @@ init();
   }
   function counts(){ if($("favCount"))$("favCount").textContent=fav.length; if($("ownedCount"))$("ownedCount").textContent=owned.length; $("grid").classList.toggle("list-view",list); }
   function controls(x){return '<div class="item-feature-buttons"><button data-fav="'+safe(x.uid)+'" title="Favorite">'+(has(fav,x)?"♥":"♡")+'</button><button data-owned="'+safe(x.uid)+'">'+(has(owned,x)?"✓ Owned":"+ Owned")+'</button><button data-copy="'+safe(x.uid)+'">Copy</button><button data-share="'+safe(x.uid)+'">Share</button></div>';}
+  window.__fractureFeatureControls = controls;
   function action(e){
     let b=e.target.closest("[data-tool]"); if(!b)return;
     let a=b.dataset.tool;
