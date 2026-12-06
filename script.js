@@ -750,7 +750,7 @@ init();
     el.addEventListener("click",action);
     ["seriesFilter","setFilter","releaseFilter"].forEach(id=>$(id).addEventListener("change",render));
   }
-  function counts(){ if($("favCount"))$("favCount").textContent=fav.length; if($("ownedCount"))$("ownedCount").textContent=owned.length; $("grid").classList.toggle("list-view",list); }
+  function counts(){ if($("favCount"))$("favCount").textContent=fav.length; if($("ownedCount"))$("ownedCount").textContent=owned.length; document.querySelectorAll("#grid .grid").forEach(g=>g.classList.toggle("list-view",list)); }
   function controls(x){return '<div class="item-feature-buttons"><button data-fav="'+safe(x.uid)+'" title="Favorite">'+(has(fav,x)?"♥":"♡")+'</button><button data-owned="'+safe(x.uid)+'">'+(has(owned,x)?"✓ Owned":"+ Owned")+'</button><button data-copy="'+safe(x.uid)+'">Copy</button><button data-share="'+safe(x.uid)+'">Share</button></div>';}
   window.__fractureFeatureControls = controls;
   function action(e){
@@ -801,7 +801,8 @@ init();
     let now=Date.now(),changed=false;
     items.forEach(x=>{let k=key(x);if(!seen[k]){seen[k]={first:now,last:now,count:1};changed=true;}else if(now-seen[k].last>20*3600000){seen[k].last=now;seen[k].count++;changed=true;}});
     if(changed)save(K.seen,seen);
-    if(read(K.alerts,false)&&"Notification"in window&&Notification.permission==="granted"){let n=items.filter(x=>x.isNew).length;if(n)new Notification("Fracture.gg shop update",{body:n+" new items marked today."});}
+    if(location.hash.startsWith("#item=")){let wanted=decodeURIComponent(location.hash.slice(6));let found=items.find(x=>key(x)===wanted);if(found)setTimeout(()=>openItemModal(found.uid),350);}
+    if(read(K.alerts,false)&&"Notification"in window&&Notification.permission==="granted"){let n=items.filter(x=>x.isNew).length,day=new Date().toISOString().slice(0,10),last=localStorage.getItem("fracture_last_alert_day");if(n&&last!==day){new Notification("Fracture.gg shop update",{body:n+" new items marked today."});localStorage.setItem("fracture_last_alert_day",day);}}
   };
   $("grid").addEventListener("click",e=>{
     let b=e.target.closest("[data-fav],[data-owned],[data-copy],[data-share]");if(!b)return;
