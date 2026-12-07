@@ -103,6 +103,20 @@
     </div>
   </div>
 
+
+  <div class="username-backdrop" id="usernameModal" aria-hidden="true">
+    <form class="username-modal" id="usernameForm" role="dialog" aria-modal="true" aria-labelledby="usernameTitle">
+      <div class="username-mark">F</div>
+      <h2 id="usernameTitle">Choose your Fracture username</h2>
+      <p>This is how other players will see you on Fracture.gg.</p>
+      <label for="fractureUsername">Username</label>
+      <input id="fractureUsername" name="username" type="text" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" placeholder="e.g. ExoticMalek" autocomplete="nickname" required>
+      <small>3–20 characters · letters, numbers and underscores</small>
+      <div class="username-error" id="usernameError" role="alert"></div>
+      <button type="submit" id="saveUsername">Save username</button>
+    </form>
+  </div>
+
   <footer>
     Unofficial fan site. Not affiliated with Epic Games.<br>
     Fortnite and all related marks belong to their respective owners. Data from fortnite-api.com
