@@ -2068,15 +2068,19 @@ body.light-mode .item-modal .modal-leaves span {
 
 /* Google account access and centered connect alert */
 .site-header .account-area {
-  position: fixed;
-  z-index: 1200;
-  top: 18px;
-  left: 20px;
+  /* Keep the account card in the header's normal layout flow so it
+     never floats over the shop controls or item filters. */
+  position: relative;
+  z-index: 2;
+  top: auto;
+  left: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  margin: 0;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0 0 18px 20px;
 }
 .site-header .account-status {
   padding-left: 3px;
