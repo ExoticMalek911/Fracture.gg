@@ -2225,3 +2225,35 @@ body.light-mode .username-modal{background:linear-gradient(145deg,#fff,#f0effa);
 body.light-mode .username-modal p{color:#62647b}
 body.light-mode .username-modal input{background:#f5f5fb;color:#222}
 @media(max-width:700px){.google-profile{min-width:0;padding:6px 8px;gap:7px}.google-avatar{width:32px;height:32px}.google-username{max-width:125px;font-size:.7rem}.google-connected-label{font-size:.56rem}.username-modal{padding:23px 20px}}
+
+
+/* Mobile header controls: keep account and theme controls on separate rows */
+@media (max-width:700px){
+  body{padding-top:126px}
+  .theme-switcher{top:10px;right:10px;z-index:900}
+  .site-header .account-area{
+    top:66px;left:10px;right:10px;z-index:900;
+    width:max-content;max-width:calc(100vw - 20px);
+    gap:3px;
+  }
+  .site-header .google-profile{
+    min-width:0;max-width:100%;padding:5px 9px;gap:8px;
+  }
+  .site-header .google-signin{max-width:100%;min-height:36px;padding:6px 10px}
+  .site-header .account-status{
+    max-width:calc(100vw - 30px);padding-left:3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    font-size:.59rem;
+  }
+  .modal-backdrop{z-index:1000}
+  .item-modal{max-width:100%;overflow-x:hidden}
+  .modal-details{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .modal-detail{min-width:0;overflow-wrap:anywhere}
+  .modal-detail *{min-width:0;overflow-wrap:anywhere}
+}
+@media (max-width:390px){
+  body{padding-top:122px}
+  .site-header .account-area{top:62px}
+  .theme-option{padding:7px 9px;gap:5px}
+  .google-profile{gap:6px}
+}
