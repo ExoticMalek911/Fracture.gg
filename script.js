@@ -217,14 +217,9 @@ async function initReactions() {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   try {
-    let { data: { session } } = await supabaseClient.auth.getSession();
+    const { data: { session } } = await supabaseClient.auth.getSession();
 
-    if (!session) {
-      const result = await supabaseClient.auth.signInAnonymously();
-      if (result.error) throw result.error;
-      session = result.data.session;
-    }
-
+    // Fracture uses Google OAuth accounts only; do not create anonymous guest users.
     visitorId = session?.user?.id || "";
     await refreshReactions();
 
@@ -266,7 +261,7 @@ async function updateAccountUI(user,askForUsername=true) {
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
   if(!button||!status||!area)return;
-  if(!user){button.disabled=true;button.querySelector("span").textContent="Connecting...";status.textContent="Connecting guest account";return;}
+  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
   const google=identities.find(identity=>identity.provider==="google");
@@ -288,8 +283,8 @@ async function updateAccountUI(user,askForUsername=true) {
   }else{
     if(profile)profile.remove();
     button.hidden=false;button.disabled=false;
-    button.querySelector("span").textContent=user.is_anonymous?"Continue with Google":"Link Google account";
-    status.hidden=false;status.textContent=user.is_anonymous?"Guest account · save your account":(user.email||"Signed in");
+    button.querySelector("span").textContent="Sign in with Google";
+    status.hidden=false;status.textContent=user.email||"Signed in";
   }
 }
 async function connectGoogleAccount(){
