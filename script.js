@@ -237,16 +237,60 @@ async function initReactions() {
 }
 
 
-async function updateAccountUI(user) {
+let usernamePromptOpen=false;
+function showUsernameModal(current=""){
+  const modal=document.getElementById("usernameModal"),input=document.getElementById("fractureUsername"),error=document.getElementById("usernameError");
+  if(!modal||!input)return;
+  usernamePromptOpen=true;input.value=current||"";if(error)error.textContent="";
+  modal.classList.add("open");modal.setAttribute("aria-hidden","false");
+  setTimeout(()=>input.focus(),80);
+}
+function hideUsernameModal(){
+  const modal=document.getElementById("usernameModal");if(!modal)return;
+  modal.classList.remove("open");modal.setAttribute("aria-hidden","true");usernamePromptOpen=false;
+}
+async function saveFractureUsername(event){
+  event.preventDefault();
+  const input=document.getElementById("fractureUsername"),error=document.getElementById("usernameError"),save=document.getElementById("saveUsername");
+  const username=(input?.value||"").trim();
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){if(error)error.textContent="Use 3–20 letters, numbers or underscores.";return;}
+  save.disabled=true;save.textContent="Saving...";
+  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
+  save.disabled=false;save.textContent="Save username";
+  if(saveError){if(error)error.textContent=saveError.message;return;}
+  hideUsernameModal();await updateAccountUI(data.user,false);
+}
+document.getElementById("usernameForm")?.addEventListener("submit",saveFractureUsername);
+async function updateAccountUI(user,askForUsername=true) {
   const button=document.getElementById("googleSignIn");
   const status=document.getElementById("accountStatus");
-  if(!button||!status)return;
+  const area=document.getElementById("accountArea");
+  if(!button||!status||!area)return;
   if(!user){button.disabled=true;button.querySelector("span").textContent="Connecting...";status.textContent="Connecting guest account";return;}
-  let hasGoogle=false;
-  try{const {data}=await supabaseClient.auth.getUserIdentities();hasGoogle=!!data?.identities?.some(identity=>identity.provider==="google");}catch(_){}
+  let identities=[];
+  try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
+  const google=identities.find(identity=>identity.provider==="google");
+  const hasGoogle=!!google;
   window.__fractureGoogleConnected=hasGoogle;
-  if(hasGoogle){button.disabled=true;button.querySelector("span").textContent="Google connected";status.textContent=user.email||"Google account connected";}
-  else{button.disabled=false;button.querySelector("span").textContent=user.is_anonymous?"Continue with Google":"Link Google account";status.textContent=user.is_anonymous?"Guest account · save your account":(user.email||"Signed in");}
+  let profile=area.querySelector(".google-profile");
+  if(hasGoogle){
+    const identityData=google.identity_data||{};
+    const metadata=user.user_metadata||{};
+    const avatar=identityData.avatar_url||identityData.picture||metadata.avatar_url||metadata.picture||"";
+    const displayName=metadata.fracture_username||identityData.name||identityData.full_name||user.email?.split("@")[0]||"Google user";
+    button.hidden=true;
+    if(!profile){profile=document.createElement("div");profile.className="google-profile";profile.innerHTML='<img class="google-avatar" alt="Google profile photo"><div class="google-profile-copy"><strong class="google-username"></strong><span class="google-connected-label">Connected with Google</span></div>';area.appendChild(profile);}
+    const img=profile.querySelector(".google-avatar");
+    if(avatar){img.src=avatar;img.hidden=false;}else{img.hidden=true;}
+    profile.querySelector(".google-username").textContent=displayName;
+    status.hidden=true;
+    if(!metadata.fracture_username&&askForUsername&&!usernamePromptOpen)showUsernameModal("");
+  }else{
+    if(profile)profile.remove();
+    button.hidden=false;button.disabled=false;
+    button.querySelector("span").textContent=user.is_anonymous?"Continue with Google":"Link Google account";
+    status.hidden=false;status.textContent=user.is_anonymous?"Guest account · save your account":(user.email||"Signed in");
+  }
 }
 async function connectGoogleAccount(){
   const button=document.getElementById("googleSignIn"),status=document.getElementById("accountStatus");
