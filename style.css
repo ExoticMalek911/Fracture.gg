@@ -2199,3 +2199,29 @@ body.light-mode .google-alert-close { color: #55566c; }
 .compare-grid{display:grid;grid-template-columns:minmax(75px,.7fr) repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}.compare-grid>*{padding:10px 8px;border-bottom:1px solid var(--line);font-size:.76rem;overflow-wrap:anywhere}.compare-grid>b{background:var(--surface-3);font-size:.72rem}
 .random-outfit{display:flex;align-items:center;gap:16px;margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.random-outfit img{width:100px;height:100px;object-fit:contain}.random-outfit div{display:grid;gap:7px}.random-outfit span{color:var(--muted);font-size:.78rem}
 @media(max-width:600px){.compare-grid>*{padding:8px 5px;font-size:.68rem}.random-outfit img{width:76px;height:76px}}
+
+/* Google profile and first-time username setup */
+.google-signin[hidden],.account-status[hidden]{display:none!important}
+.google-profile{display:flex;align-items:center;gap:10px;min-width:190px;padding:7px 11px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.google-avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--surface-3);border:1px solid rgba(146,117,255,.35)}
+.google-avatar[hidden]{display:none}
+.google-profile-copy{display:grid;gap:3px;min-width:0}
+.google-username{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-size:.78rem}
+.google-connected-label{color:var(--muted);font-size:.61rem}
+.username-backdrop{position:fixed;z-index:4000;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,12,.76);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:.2s}
+.username-backdrop.open{opacity:1;visibility:visible}
+.username-modal{width:min(100%,420px);padding:28px;border:1px solid rgba(164,139,255,.3);border-radius:22px;background:linear-gradient(145deg,#1b2135,#101522);box-shadow:0 28px 90px rgba(0,0,0,.55);color:#f4f5ff}
+.username-mark{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 15px;border-radius:14px;background:linear-gradient(135deg,#9275ff,#684de0);font-weight:950;font-size:1.4rem}
+.username-modal h2{text-align:center;font-size:1.25rem;margin-bottom:8px}
+.username-modal p{text-align:center;color:#aab3c9;font-size:.82rem;line-height:1.6;margin-bottom:20px}
+.username-modal label{display:block;margin-bottom:7px;font-size:.75rem;font-weight:800}
+.username-modal input{width:100%;min-height:45px;padding:11px 13px;border:1px solid rgba(164,176,215,.2);border-radius:10px;background:rgba(255,255,255,.06);color:#fff;font:inherit;outline:none}
+.username-modal input:focus{border-color:#9275ff;box-shadow:0 0 0 3px rgba(146,117,255,.14)}
+.username-modal>small{display:block;margin-top:7px;color:#9ba6c1;font-size:.66rem}
+.username-error{min-height:20px;margin-top:8px;color:#ff9292;font-size:.72rem}
+.username-modal>button{width:100%;min-height:44px;margin-top:8px;border:0;border-radius:10px;background:linear-gradient(135deg,#9275ff,#684de0);color:#fff;font:inherit;font-weight:850;cursor:pointer}
+.username-modal>button:disabled{opacity:.65;cursor:wait}
+body.light-mode .username-modal{background:linear-gradient(145deg,#fff,#f0effa);color:#17172a}
+body.light-mode .username-modal p{color:#62647b}
+body.light-mode .username-modal input{background:#f5f5fb;color:#222}
+@media(max-width:700px){.google-profile{min-width:0;padding:6px 8px;gap:7px}.google-avatar{width:32px;height:32px}.google-username{max-width:125px;font-size:.7rem}.google-connected-label{font-size:.56rem}.username-modal{padding:23px 20px}}
