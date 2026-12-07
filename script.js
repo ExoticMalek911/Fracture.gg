@@ -581,6 +581,74 @@ function render() {
   updateCountdowns();
 }
 
+let commentsBusy=false;
+function commentAvatarHTML(comment){
+  const avatar=comment.avatar_url||"";
+  const initial=(comment.username||"U").trim().charAt(0).toUpperCase()||"U";
+  return avatar
+    ? `<img class="comment-avatar" src="${safe(avatar)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=comment-avatar-fallback>${safe(initial)}</span>'">`
+    : `<span class="comment-avatar-fallback">${safe(initial)}</span>`;
+}
+function commentsSectionHTML(item){
+  const canComment=!!window.__fractureGoogleConnected;
+  return `<section class="item-comments" id="itemComments" data-item-id="${safe(item.itemId||item.uid)}">
+    <div class="comments-heading"><div><h3>Comments</h3><p>Share your thoughts about this item</p></div><span class="comments-count" id="commentsCount">…</span></div>
+    <div class="comments-compose" id="commentsCompose">
+      ${canComment
+        ? `<form id="commentForm"><textarea id="commentInput" maxlength="500" rows="3" placeholder="Write a comment…" required></textarea><div class="comment-compose-footer"><span>Up to 500 characters</span><button type="submit" id="postComment">Post comment</button></div></form>`
+        : `<p class="comments-signin-note">Connect your Google account to join the conversation.</p><button type="button" class="comments-connect" id="commentsConnect">Connect with Google</button>`}
+    </div>
+    <div class="comments-list" id="commentsList"><div class="comments-loading">Loading comments…</div></div>
+  </section>`;
+}
+async function loadItemComments(item){
+  const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");
+  if(!list||!supabaseClient)return;
+  const itemId=String(item.itemId||item.uid);
+  list.innerHTML='<div class="comments-loading">Loading comments…</div>';
+  const {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(100);
+  if(error){console.error("Could not load item comments:",error);list.innerHTML='<div class="comments-empty">Comments are temporarily unavailable.</div>';if(count)count.textContent="—";return;}
+  if(count)count.textContent=String(data.length);
+  if(!data.length){list.innerHTML='<div class="comments-empty">No comments yet. Start the conversation!</div>';return;}
+  list.innerHTML=data.map(comment=>{
+    const date=comment.created_at?new Date(comment.created_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
+    const own=comment.user_id===visitorId;
+    return `<article class="comment-card" data-comment-id="${safe(comment.id)}">
+      ${commentAvatarHTML(comment)}
+      <div class="comment-body"><div class="comment-meta"><strong>${safe(comment.username||"Player")}</strong><time>${safe(date)}</time></div><p>${safe(comment.content)}</p>${own?'<button type="button" class="comment-delete" data-delete-comment>Delete</button>':""}</div>
+    </article>`;
+  }).join("");
+}
+async function submitItemComment(event){
+  event.preventDefault();
+  if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}
+  if(!supabaseClient||commentsBusy)return;
+  const section=document.getElementById("itemComments"),input=document.getElementById("commentInput"),button=document.getElementById("postComment");
+  const itemId=section?.dataset.itemId,content=(input?.value||"").trim();
+  if(!itemId||!content)return;
+  if(content.length>500)return;
+  commentsBusy=true;button.disabled=true;button.textContent="Posting…";
+  const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});
+  commentsBusy=false;button.disabled=false;button.textContent="Post comment";
+  if(error){console.error("Could not post comment:",error);alert("Couldn't post your comment. Please try again.");return;}
+  input.value="";
+  const currentItem=items.find(candidate=>String(candidate.itemId||candidate.uid)===itemId);
+  if(currentItem)await loadItemComments(currentItem);
+}
+async function deleteItemComment(button){
+  if(!window.__fractureGoogleConnected||!supabaseClient)return;
+  const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;
+  if(!id||!confirm("Delete your comment?"))return;
+  button.disabled=true;
+  const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);
+  if(error){console.error("Could not delete comment:",error);alert("Couldn't delete this comment.");button.disabled=false;return;}
+  card.remove();
+  const count=document.getElementById("commentsCount");
+  if(count)count.textContent=String(Math.max(0,Number(count.textContent||0)-1));
+  const list=document.getElementById("commentsList");
+  if(list&&!list.querySelector(".comment-card"))list.innerHTML='<div class="comments-empty">No comments yet. Start the conversation!</div>';
+}
+
 function openItemModal(uid) {
   const item = items.find(candidate => candidate.uid === uid);
   if (!item) return;
@@ -602,13 +670,14 @@ function openItemModal(uid) {
     ? `<img class="modal-art" src="${safe(item.img)}" alt="${safe(item.name)}">`
     : `<div class="modal-art ph">${safe(item.emoji || "🎮")}</div>`;
 
-  content.innerHTML = `${art}<h2 class="modal-name" id="modalName">${safe(item.name)}</h2><div class="modal-rarity" style="color:${color}">${safe(item.rarityLabel || "Item")}</div><div class="modal-details"><div class="modal-detail"><small>Type</small><strong>${safe(TYPE_LABELS[item.type] || item.type || "Other")}</strong></div><div class="modal-detail"><small>Introduced in</small><strong>${safe(season)}</strong></div><div class="modal-detail"><small>Shop section</small><strong>${safe(item.section || "Other")}</strong></div><div class="modal-detail"><small>Offer ID</small><strong>${safe(item.itemId || "Not available")}</strong></div></div><div class="modal-description"><small>Description</small><p>${safe(description)}</p></div><div class="modal-leaves"><small>Leaves in</small><strong data-countdown="${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? new Date(item.leaveAt).getTime() : ""}">${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Calculating…" : "End time unavailable"}</strong><span>${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Ends: " + safe(new Date(item.leaveAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })) : "The API did not provide an end time for this offer."}</span></div><div class="modal-price">${safe(Number(item.price || 0).toLocaleString("en-US"))} V-Bucks</div>`;
+  content.innerHTML = `${art}<h2 class="modal-name" id="modalName">${safe(item.name)}</h2><div class="modal-rarity" style="color:${color}">${safe(item.rarityLabel || "Item")}</div><div class="modal-details"><div class="modal-detail"><small>Type</small><strong>${safe(TYPE_LABELS[item.type] || item.type || "Other")}</strong></div><div class="modal-detail"><small>Introduced in</small><strong>${safe(season)}</strong></div><div class="modal-detail"><small>Shop section</small><strong>${safe(item.section || "Other")}</strong></div><div class="modal-detail"><small>Offer ID</small><strong>${safe(item.itemId || "Not available")}</strong></div></div><div class="modal-description"><small>Description</small><p>${safe(description)}</p></div><div class="modal-leaves"><small>Leaves in</small><strong data-countdown="${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? new Date(item.leaveAt).getTime() : ""}">${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Calculating…" : "End time unavailable"}</strong><span>${item.leaveAt && Number.isFinite(new Date(item.leaveAt).getTime()) ? "Ends: " + safe(new Date(item.leaveAt).toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" })) : "The API did not provide an end time for this offer."}</span></div><div class="modal-price">${safe(Number(item.price || 0).toLocaleString("en-US"))} V-Bucks</div>${commentsSectionHTML(item)}`;
 
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   updateCountdowns();
   document.body.style.overflow = "hidden";
   $("modalClose").focus();
+  loadItemComments(item);
 }
 
 function updateCountdowns() {
@@ -660,6 +729,15 @@ function wire() {
   });
 
   $("modalClose").addEventListener("click", closeItemModal);
+  $("modalContent").addEventListener("submit",event=>{
+    if(event.target.id==="commentForm")submitItemComment(event);
+  });
+  $("modalContent").addEventListener("click",event=>{
+    const connect=event.target.closest("#commentsConnect");
+    if(connect){connectGoogleAccount();return;}
+    const del=event.target.closest("[data-delete-comment]");
+    if(del)deleteItemComment(del);
+  });
 
   $("itemModal").addEventListener("click", event => {
     if (event.target === $("itemModal")) closeItemModal();
