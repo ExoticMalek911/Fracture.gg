@@ -295,11 +295,25 @@ async function updateAccountUI(user,askForUsername=true) {
 async function connectGoogleAccount(){
   const button=document.getElementById("googleSignIn"),status=document.getElementById("accountStatus");
   if(!supabaseClient||!button)return;
-  button.disabled=true;button.querySelector("span").textContent="Redirecting to Google...";
+  button.disabled=true;
+  const label=button.querySelector("span");
+  if(label)label.textContent="Redirecting to Google...";
   if(status)status.textContent="Opening secure Google sign-in";
   const redirectTo=window.location.origin+window.location.pathname;
-  const {error}=await supabaseClient.auth.linkIdentity({provider:"google",options:{redirectTo}});
-  if(error){console.error("Google account linking failed:",error);button.disabled=false;button.querySelector("span").textContent="Continue with Google";if(status)status.textContent=error.message;alert("Google sign-in could not start: "+error.message+"\n\nCheck that Manual Identity Linking is enabled in Supabase Auth settings.");}
+  const {error}=await supabaseClient.auth.signInWithOAuth({
+    provider:"google",
+    options:{
+      redirectTo,
+      queryParams:{prompt:"select_account"}
+    }
+  });
+  if(error){
+    console.error("Google sign-in failed:",error);
+    button.disabled=false;
+    if(label)label.textContent="Continue with Google";
+    if(status)status.textContent=error.message;
+    alert("Google sign-in could not start: "+error.message);
+  }
 }
 async function refreshReactions() {
   if (!supabaseClient) return;
