@@ -156,6 +156,9 @@ function parse(data) {
       const sectionOrder = Number.isFinite(Number(rawOrder)) ? Number(rawOrder) : index;
 
       const offer = entry.offerId || cosmetic.id || `${index}-${subIndex}`;
+      // A shop offer can contain several cosmetics. Use the cosmetic ID as
+      // the per-item key so reactions, comments and collections don't collide.
+      const itemId = cosmetic.id || `${offer}-${index}-${subIndex}`;
       const leaveAt = entry.outDate || entry.endDate || entry.offerEndDate || "";
       const description = cosmetic.description || cosmetic.shortDescription || "No description available.";
       const series = cosmetic.series?.value || cosmetic.series?.name || "";
@@ -165,7 +168,9 @@ function parse(data) {
 
       output.push({
         uid,
-        itemId: offer,
+        itemId,
+        legacyItemId: offer,
+        offerId: offer,
         name,
         type,
         rarity,
@@ -198,8 +203,9 @@ function getReactionKey(item) {
 
 function reactionButtonsHTML(item) {
   const key = getReactionKey(item);
-  const counts = reactionCounts[key] || {};
-  const mine = myReactions[key] || "";
+  // Fall back to legacy offer-level records created before per-cosmetic IDs.
+  const counts = reactionCounts[key] || (item.legacyItemId ? reactionCounts[item.legacyItemId] : {}) || {};
+  const mine = myReactions[key] || (item.legacyItemId ? myReactions[item.legacyItemId] : "") || "";
 
   return `<div class="item-reactions" data-reaction-group="${escapeHTML(key)}" aria-label="Reactions">${REACTION_OPTIONS.map(emoji => {
     const count = counts[emoji] || 0;
@@ -615,8 +621,13 @@ async function loadItemComments(item){
   if(!list||!supabaseClient)return;
   const itemId=String(item.itemId||item.uid);
   list.innerHTML='<div class="comments-loading">Loading comments…</div>';
-  const {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(100);
+  let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(100);
   if(error){console.error("Could not load item comments:",error);list.innerHTML='<div class="comments-empty">Comments are temporarily unavailable.</div>';if(count)count.textContent="—";return;}
+  // Preserve visibility of older comments that used the shared offer ID.
+  if(!data.length && item.legacyItemId && item.legacyItemId!==itemId){
+    const legacy=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",String(item.legacyItemId)).order("created_at",{ascending:false}).limit(100);
+    if(!legacy.error && legacy.data?.length)data=legacy.data;
+  }
   if(count)count.textContent=String(data.length);
   if(!data.length){list.innerHTML='<div class="comments-empty">No comments yet. Start the conversation!</div>';return;}
   list.innerHTML=data.map(comment=>{
@@ -860,12 +871,20 @@ wire();
 updateCountdowns();
 setInterval(updateCountdowns, 1000);
 initReactions().then(async()=>{
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  await updateAccountUI(session?.user||null);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{
-    updateAccountUI(session?.user||null);
-    if(session?.user?.id){visitorId=session.user.id;refreshReactions();}
-  });
+  // Keep the shop usable even if the Supabase CDN/client fails to initialize.
+  if(!supabaseClient){await updateAccountUI(null);return;}
+  try{
+    const {data:{session}}=await supabaseClient.auth.getSession();
+    await updateAccountUI(session?.user||null);
+    supabaseClient.auth.onAuthStateChange((_event,session)=>{
+      visitorId=session?.user?.id||"";
+      updateAccountUI(session?.user||null);
+      refreshReactions();
+    });
+  }catch(error){
+    console.error("Supabase account initialization failed:",error);
+    await updateAccountUI(null);
+  }
 });
 document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleAccount);
 // Shop initialization starts after free feature setup.
@@ -930,7 +949,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   const save = (k,v) => { try { localStorage.setItem(k,JSON.stringify(v)); } catch(e) {} };
   let fav=read(K.fav,[]), owned=read(K.owned,[]), recent=read(K.recent,[]), seen=read(K.seen,{}), favOnly=false, ownedOnly=false, list=false;
   const key = x => String(x.itemId || x.uid || x.name);
-  const has = (arr,x) => arr.includes(key(x));
+  const has = (arr,x) => arr.includes(key(x)) || (!!x.legacyItemId && arr.includes(String(x.legacyItemId)));
   const panel = html => { let p=$("featurePanel"); if(!p)return; p.innerHTML=html; p.hidden=false; p.scrollIntoView({behavior:"smooth",block:"nearest"}); };
   function toolbar() {
     if($("featureToolbar"))return;
