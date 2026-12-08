@@ -255,11 +255,18 @@ async function saveFractureUsername(event){
   const input=document.getElementById("fractureUsername"),error=document.getElementById("usernameError"),save=document.getElementById("saveUsername");
   const username=(input?.value||"").trim();
   if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){if(error)error.textContent="Use 3–20 letters, numbers or underscores.";return;}
+  if(!supabaseClient){if(error)error.textContent="Authentication is unavailable. Please reload and try again.";return;}
   save.disabled=true;save.textContent="Saving...";
-  const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
-  save.disabled=false;save.textContent="Save username";
-  if(saveError){if(error)error.textContent=saveError.message;return;}
-  hideUsernameModal();await updateAccountUI(data.user,false);
+  try{
+    const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
+    if(saveError)throw saveError;
+    hideUsernameModal();await updateAccountUI(data.user,false);
+  }catch(saveError){
+    console.error("Could not save Fracture username:",saveError);
+    if(error)error.textContent=saveError.message||"Could not save username. Please try again.";
+  }finally{
+    save.disabled=false;save.textContent="Save username";
+  }
 }
 document.getElementById("usernameForm")?.addEventListener("submit",saveFractureUsername);
 async function updateAccountUI(user,askForUsername=true) {
@@ -648,12 +655,18 @@ async function submitItemComment(event){
   if(!itemId||!content)return;
   if(content.length>500)return;
   commentsBusy=true;button.disabled=true;button.textContent="Posting…";
-  const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});
-  commentsBusy=false;button.disabled=false;button.textContent="Post comment";
-  if(error){console.error("Could not post comment:",error);alert("Couldn't post your comment. Please try again.");return;}
-  input.value="";
-  const currentItem=items.find(candidate=>String(candidate.itemId||candidate.uid)===itemId);
-  if(currentItem)await loadItemComments(currentItem);
+  try{
+    const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});
+    if(error)throw error;
+    input.value="";
+    const currentItem=items.find(candidate=>String(candidate.itemId||candidate.uid)===itemId);
+    if(currentItem)await loadItemComments(currentItem);
+  }catch(error){
+    console.error("Could not post comment:",error);
+    alert("Couldn't post your comment. Please try again.");
+  }finally{
+    commentsBusy=false;button.disabled=false;button.textContent="Post comment";
+  }
 }
 async function deleteItemComment(button){
   if(!window.__fractureGoogleConnected||!supabaseClient)return;
@@ -996,7 +1009,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
     if(x){recent=[key(x),...recent.filter(y=>y!==key(x))].slice(0,12);save(K.recent,recent);}
     oldOpen(uid);
     if(x){
-      let history=seen[key(x)];
+      let history=seen[key(x)] || (x.legacyItemId ? seen[String(x.legacyItemId)] : null);
       if(history){let box=document.createElement("div");box.className="modal-history";box.innerHTML="<small>Return tracker · this device</small><strong>Tracked since "+new Date(history.first).toLocaleDateString()+"</strong><span>Seen in "+history.count+" shop checks since tracking began.</span>";$("modalContent").appendChild(box);}
       let art=$("modalContent").querySelector(".modal-art");if(art){art.title="Click to zoom";art.addEventListener("click",()=>art.classList.toggle("zoomed"));}
     }
@@ -1018,8 +1031,8 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
     let b=e.target.closest("[data-fav],[data-owned],[data-copy]");if(!b)return;
     let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
     if((b.dataset.fav||b.dataset.owned)&&!window.__fractureGoogleConnected){e.preventDefault();e.stopPropagation();showGoogleConnectAlert();return;}
-    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)):[...fav,key(x)];save(K.fav,fav);render();}
-    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)):[...owned,key(x)];save(K.owned,owned);render();}
+    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];save(K.fav,fav);render();}
+    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];save(K.owned,owned);render();}
     if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
   });
   document.addEventListener("DOMContentLoaded",toolbar);
