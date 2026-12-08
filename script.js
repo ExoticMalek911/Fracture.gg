@@ -625,7 +625,8 @@ function commentsSectionHTML(item){
 }
 async function loadItemComments(item){
   const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");
-  if(!list||!supabaseClient)return;
+  if(!list)return;
+  if(!supabaseClient){list.innerHTML='<div class="comments-empty">Comments are unavailable right now. Please reload the page.</div>';if(count)count.textContent="—";return;}
   const itemId=String(item.itemId||item.uid);
   list.innerHTML='<div class="comments-loading">Loading comments…</div>';
   let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(100);
@@ -673,9 +674,16 @@ async function deleteItemComment(button){
   const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;
   if(!id||!confirm("Delete your comment?"))return;
   button.disabled=true;
-  const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);
-  if(error){console.error("Could not delete comment:",error);alert("Couldn't delete this comment.");button.disabled=false;return;}
-  card.remove();
+  try{
+    const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);
+    if(error)throw error;
+    card.remove();
+  }catch(error){
+    console.error("Could not delete comment:",error);
+    alert("Couldn't delete this comment. Please try again.");
+    button.disabled=false;
+    return;
+  }
   const count=document.getElementById("commentsCount");
   if(count)count.textContent=String(Math.max(0,Number(count.textContent||0)-1));
   const list=document.getElementById("commentsList");
@@ -885,7 +893,13 @@ updateCountdowns();
 setInterval(updateCountdowns, 1000);
 initReactions().then(async()=>{
   // Keep the shop usable even if the Supabase CDN/client fails to initialize.
-  if(!supabaseClient){await updateAccountUI(null);return;}
+  if(!supabaseClient){
+    await updateAccountUI(null);
+    const button=document.getElementById("googleSignIn"),status=document.getElementById("accountStatus");
+    if(button)button.disabled=true;
+    if(status)status.textContent="Account services unavailable. Please reload.";
+    return;
+  }
   try{
     const {data:{session}}=await supabaseClient.auth.getSession();
     await updateAccountUI(session?.user||null);
