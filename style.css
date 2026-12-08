@@ -2297,3 +2297,93 @@ body.light-mode .username-modal input{background:#f5f5fb;color:#222}
 .comment-delete{margin-top:7px;padding:0;border:0;background:none;color:#f08a91;font-size:.65rem;font-weight:750}
 .comments-loading,.comments-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:.74rem}
 @media(max-width:480px){.item-comments{margin-top:19px;padding-top:17px}.comment-card{padding:10px}.comment-meta{gap:5px}.comment-meta time{font-size:.56rem}.comment-compose-footer span{font-size:.58rem}}
+
+/* Mobile layout repair — keep header controls in normal document flow */
+@media (max-width: 700px) {
+  body {
+    padding-top: 18px;
+  }
+
+  .theme-switcher {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin: 0 0 14px auto;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .shop-countdown {
+    margin: 0 auto 24px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .site-header {
+    padding: 18px 0 20px;
+  }
+
+  .site-header .account-area {
+    position: static;
+    inset: auto;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto 23px;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .site-header .google-profile {
+    max-width: min(100%, 280px);
+  }
+
+  .site-header .account-status {
+    max-width: min(100%, 280px);
+    text-align: center;
+    padding: 0;
+  }
+
+  .header-kicker,
+  .site-header h1,
+  .site-header .sub {
+    position: relative;
+    clear: both;
+  }
+}
+
+@media (max-width: 390px) {
+  body {
+    padding-top: 14px;
+  }
+
+  .shop-countdown {
+    padding: 15px 10px;
+  }
+
+  .countdown-label {
+    font-size: .58rem;
+    letter-spacing: .16em;
+    text-align: center;
+  }
+
+  .countdown-clock {
+    gap: 5px;
+  }
+
+  .countdown-unit {
+    min-width: 40px;
+  }
+
+  .countdown-unit strong {
+    font-size: 1.75rem;
+  }
+
+  .countdown-unit small {
+    font-size: .5rem;
+  }
+
+  .site-header .google-profile {
+    max-width: calc(100vw - 36px);
+  }
+}
+
