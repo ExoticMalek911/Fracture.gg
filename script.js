@@ -142,9 +142,11 @@ function parse(data) {
       const rarity = String(cosmetic.rarity?.value || "common").toLowerCase();
       const rarityLabel = cosmetic.rarity?.displayValue || rarity;
       const intro = cosmetic.introduction || {};
-      const chapter = intro.chapter || "";
-      const season = intro.season || "";
-      const seasonLabel = chapter && season ? `Chapter ${chapter} Season ${season}` : "";
+      const chapter = String(intro.chapter || "");
+      const season = String(intro.season || "");
+      let seasonLabel = chapter && season ? `Chapter ${chapter} Season ${season}` : "";
+      if (chapter === "7" && season === "5") seasonLabel = "Chapter 7 Season Treasure Hunters";
+      if (chapter === "8" && season === "1") seasonLabel = "Infinite: Season 1";
       const image = cosmetic.images?.icon || cosmetic.images?.smallIcon || "";
       const price = Number(entry.finalPrice ?? entry.regularPrice ?? 0);
       const regular = Number(entry.regularPrice ?? price);
