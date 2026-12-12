@@ -2328,8 +2328,8 @@ body.light-mode .username-modal input{background:#f5f5fb;color:#222}
     inset: auto;
     width: max-content;
     max-width: 100%;
-    margin: 0 auto 23px;
-    align-items: center;
+    margin: 0 0 18px;
+    align-items: flex-start;
     gap: 4px;
   }
 
@@ -2339,8 +2339,8 @@ body.light-mode .username-modal input{background:#f5f5fb;color:#222}
 
   .site-header .account-status {
     max-width: min(100%, 280px);
-    text-align: center;
-    padding: 0;
+    text-align: left;
+    padding: 0 0 0 3px;
   }
 
   .header-kicker,
