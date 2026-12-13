@@ -16,7 +16,125 @@ let myReactions = {};
 let visitorId = "";
 let reactionBusy = new Set();
 let reactionsReady = false;
+
 let items = [];
+
+const COLLECTION_KEYS = {
+  owned: "fracture_owned",
+  favorite: "fracture_favorites",
+  wishlist: "fracture_wishlist_v1"
+};
+
+function readLocalCollection(type) {
+  try { return JSON.parse(localStorage.getItem(COLLECTION_KEYS[type]) || "[]") || []; }
+  catch (_) { return []; }
+}
+function writeLocalCollection(type, values) {
+  try { localStorage.setItem(COLLECTION_KEYS[type], JSON.stringify([...new Set(values || [])])); } catch (_) {}
+}
+function notifyCollectionsChanged() {
+  window.dispatchEvent(new CustomEvent("fracture:collections-updated"));
+}
+async function getCollectionUser() {
+  if (!supabaseClient) return null;
+  const { data, error } = await supabaseClient.auth.getUser();
+  if (error) throw error;
+  return data.user || null;
+}
+async function syncFractureCollections(user) {
+  if (!supabaseClient || !user?.id) return;
+  const { data: currentSettings, error: settingsReadError } = await supabaseClient
+    .from("collection_settings").select("*").eq("user_id", user.id).maybeSingle();
+  if (settingsReadError) throw settingsReadError;
+
+  let settings = currentSettings;
+  let isFirstSync = !settings;
+  if (!settings) {
+    const username = user.user_metadata?.fracture_username || null;
+    const { data, error } = await supabaseClient.from("collection_settings")
+      .insert({ user_id: user.id, username, is_public: false, show_owned: false, show_favorites: false, show_wishlist: false })
+      .select().single();
+    if (error) throw error;
+    settings = data;
+  }
+
+  const { data: remoteItems, error: itemsError } = await supabaseClient
+    .from("collection_items").select("item_id,collection_type")
+    .eq("user_id", user.id);
+  if (itemsError) throw itemsError;
+
+  if (isFirstSync) {
+    const migrationRows = [];
+    for (const type of ["owned", "favorite", "wishlist"]) {
+      for (const id of readLocalCollection(type)) {
+        const item = items.find(x => String(x.itemId || x.uid || x.name) === String(id) || String(x.legacyItemId || "") === String(id));
+        migrationRows.push({
+          user_id: user.id,
+          item_id: String(id),
+          item_name: item?.name || String(id),
+          item_image: item?.img || null,
+          collection_type: type
+        });
+      }
+    }
+    if (migrationRows.length) {
+      const { error } = await supabaseClient.from("collection_items").upsert(migrationRows, { onConflict: "user_id,item_id,collection_type" });
+      if (error) throw error;
+    }
+  } else {
+    for (const type of ["owned", "favorite", "wishlist"]) {
+      writeLocalCollection(type, (remoteItems || []).filter(row => row.collection_type === type).map(row => row.item_id));
+    }
+  }
+  notifyCollectionsChanged();
+  return settings;
+}
+async function saveCollectionToCloud(type, values) {
+  if (!supabaseClient) throw new Error("Supabase is not ready.");
+  const user = await getCollectionUser();
+  if (!user) throw new Error("Sign in with Google to sync your collection.");
+  const ids = [...new Set((values || []).map(String))];
+  const { data: existing, error: readError } = await supabaseClient.from("collection_items")
+    .select("item_id").eq("user_id", user.id).eq("collection_type", type);
+  if (readError) throw readError;
+
+  const rows = ids.map(id => {
+    const item = items.find(x => String(x.itemId || x.uid || x.name) === id || String(x.legacyItemId || "") === id);
+    return {
+      user_id: user.id,
+      item_id: id,
+      item_name: item?.name || id,
+      item_image: item?.img || null,
+      collection_type: type,
+      updated_at: new Date().toISOString()
+    };
+  });
+  if (rows.length) {
+    const { error } = await supabaseClient.from("collection_items")
+      .upsert(rows, { onConflict: "user_id,item_id,collection_type" });
+    if (error) throw error;
+  }
+  const removed = (existing || []).map(row => row.item_id).filter(id => !ids.includes(id));
+  if (removed.length) {
+    const { error } = await supabaseClient.from("collection_items").delete()
+      .eq("user_id", user.id).eq("collection_type", type).in("item_id", removed);
+    if (error) throw error;
+  }
+}
+async function saveCollectionSettings(values) {
+  const user = await getCollectionUser();
+  if (!user) throw new Error("Sign in with Google first.");
+  const { error } = await supabaseClient.from("collection_settings").upsert({
+    user_id: user.id,
+    username: values.username || user.user_metadata?.fracture_username || null,
+    is_public: !!values.is_public,
+    show_owned: !!values.show_owned,
+    show_favorites: !!values.show_favorites,
+    show_wishlist: !!values.show_wishlist,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+  if (error) throw error;
+}
 
 function mk(name, emoji, rarity, price, regular, isNew, id, type, ch, se) {
   const label = rarity[0].toUpperCase() + rarity.slice(1);
@@ -262,6 +380,9 @@ async function saveFractureUsername(event){
   try{
     const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
     if(saveError)throw saveError;
+    await saveCollectionSettings({username,is_public:false,show_owned:false,show_favorites:false,show_wishlist:false}).catch(async err=>{
+      if(!/duplicate key|unique/i.test(err.message||"")) throw err;
+    });
     hideUsernameModal();await updateAccountUI(data.user,false);
   }catch(saveError){
     console.error("Could not save Fracture username:",saveError);
@@ -305,6 +426,7 @@ async function updateAccountUI(user,askForUsername=true) {
     }
     signOut.hidden=false;
     status.hidden=true;
+    syncFractureCollections(user).catch(error=>console.error("Collection sync failed:",error));
     if(!metadata.fracture_username&&askForUsername&&!usernamePromptOpen)showUsernameModal("");
   }else{
     if(profile)profile.remove();
@@ -1077,9 +1199,12 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
     let b=e.target.closest("[data-fav],[data-owned],[data-copy]");if(!b)return;
     let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
     if((b.dataset.fav||b.dataset.owned)&&!window.__fractureGoogleConnected){e.preventDefault();e.stopPropagation();showGoogleConnectAlert();return;}
-    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];save(K.fav,fav);render();}
-    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];save(K.owned,owned);render();}
+    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];save(K.fav,fav);saveCollectionToCloud("favorite",fav).catch(error=>{console.error("Favorite sync failed:",error);alert("Favorite saved on this device, but cloud sync failed: "+error.message);});render();}
+    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];save(K.owned,owned);saveCollectionToCloud("owned",owned).catch(error=>{console.error("Owned sync failed:",error);alert("Owned item saved on this device, but cloud sync failed: "+error.message);});render();}
     if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
+  });
+  window.addEventListener("fracture:collections-updated",()=>{
+    fav=read(K.fav,[]);owned=read(K.owned,[]);render();
   });
   document.addEventListener("DOMContentLoaded",toolbar);
   const styleGrid=()=>{let g=$("grid");if(g)g.classList.toggle("list-view",list);};
@@ -1140,12 +1265,12 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   const refreshCount=()=>{const el=document.getElementById("wishlistCount");if(el)el.textContent=wishlist.length;};
   function locker(){
     const f=favs(),o=owned();
-    show('<h3>My Locker</h3><p>Your personal collection, saved on this device.</p><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned items</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div><h4>Owned items</h4>'+itemRows(o,"You have not marked any items as owned yet.")+'<h4>Favorites</h4>'+itemRows(f,"You have not added any favorites yet.")+'<h4>Wishlist</h4>'+itemRows(wishlist,"Your wishlist is empty.")+'<button class="extra-primary" type="button" data-tool="share-collection">Share my collection</button>');
+    show('<h3>My Locker</h3><p>Your personal collection, synced to your Fracture account when signed in.</p><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned items</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div><h4>Owned items</h4>'+itemRows(o,"You have not marked any items as owned yet.")+'<h4>Favorites</h4>'+itemRows(f,"You have not added any favorites yet.")+'<h4>Wishlist</h4>'+itemRows(wishlist,"Your wishlist is empty.")+'<button class="extra-primary" type="button" data-tool="share-collection">Share my collection</button>');
   }
   function wish(){
     const options=items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+esc(ident(x))+'">'+esc(x.name)+'</option>').join("");
-    show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist is saved on this device.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
-    document.getElementById("addWishlist")?.addEventListener("click",()=>{const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);refreshCount();wish();}});
+    show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist syncs with your Fracture account when signed in.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
+    document.getElementById("addWishlist")?.addEventListener("click",()=>{const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
   }
   function analytics(){
     const total=items.length,spend=items.reduce((n,x)=>n+Number(x.price||0),0),rarities={};
@@ -1157,26 +1282,70 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   }
   async function profile(){
     const f=favs(),o=owned();
-    let user=null;try{const result=await supabaseClient?.auth.getUser();user=result?.data?.user||null;}catch(_){}
+    let user=null,settings=null;
+    try{
+      user=await getCollectionUser();
+      if(user){
+        const result=await supabaseClient.from("collection_settings").select("*").eq("user_id",user.id).maybeSingle();
+        if(result.error)throw result.error;
+        settings=result.data;
+      }
+    }catch(error){console.error("Could not load collection settings:",error);}
     const metadata=user?.user_metadata||{};
     const name=metadata.fracture_username||metadata.full_name||user?.email?.split("@")[0]||"Fracture player";
     const avatar=metadata.avatar_url||metadata.picture||"";
-    show('<h3>My Profile</h3><div class="public-profile">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<div class="profile-placeholder">F</div>')+'<div><b>'+esc(name)+'</b><span>'+ (user?"Connected with Google":"Local profile · sign in to sync account features")+'</span></div></div><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div><p>Your profile collection stays private unless you choose to share it.</p><button class="extra-primary" type="button" data-tool="share-collection">Create shareable profile link</button>');
+    const enabled=!!settings?.is_public;
+    show('<h3>My Profile & Privacy</h3><div class="public-profile">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<div class="profile-placeholder">F</div>')+'<div><b>'+esc(name)+'</b><span>'+(user?"Connected with Google":"Sign in to sync your collection")+'</span></div></div><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div>'+(user?'<div class="collection-privacy-settings"><label><input type="checkbox" id="collectionPublic" '+(enabled?'checked':'')+'> Make my collection public</label><p>Your collection is private by default. Choose exactly which sections visitors can see.</p><label><input type="checkbox" id="showOwned" '+(settings?.show_owned?'checked':'')+'> Show Owned items</label><label><input type="checkbox" id="showFavorites" '+(settings?.show_favorites?'checked':'')+'> Show Favorites</label><label><input type="checkbox" id="showWishlist" '+(settings?.show_wishlist?'checked':'')+'> Show Wishlist</label><button class="extra-primary" type="button" id="savePrivacySettings">Save privacy settings</button><small id="privacySaveStatus" aria-live="polite"></small><button class="extra-secondary" type="button" id="copyPublicProfile">Copy public profile link</button></div>':'<p>Connect your Google account to manage cloud collections and privacy.</p>') );
+    document.getElementById("savePrivacySettings")?.addEventListener("click",async()=>{
+      const button=document.getElementById("savePrivacySettings"),status=document.getElementById("privacySaveStatus");
+      button.disabled=true;button.textContent="Saving...";
+      try{
+        await saveCollectionSettings({
+          username:metadata.fracture_username,
+          is_public:document.getElementById("collectionPublic").checked,
+          show_owned:document.getElementById("showOwned").checked,
+          show_favorites:document.getElementById("showFavorites").checked,
+          show_wishlist:document.getElementById("showWishlist").checked
+        });
+        status.textContent="Privacy settings saved.";
+      }catch(error){status.textContent=error.message||"Could not save settings.";}
+      finally{button.disabled=false;button.textContent="Save privacy settings";}
+    });
+    document.getElementById("copyPublicProfile")?.addEventListener("click",async()=>{
+      const status=document.getElementById("privacySaveStatus");
+      try{
+        const {data:latest,error}=await supabaseClient.from("collection_settings").select("username,is_public").eq("user_id",user.id).single();
+        if(error)throw error;
+        if(!latest.is_public)throw new Error("Turn on public collection first.");
+        if(!latest.username)throw new Error("Choose a Fracture username first.");
+        const url=location.origin+location.pathname+"#profile="+encodeURIComponent(latest.username);
+        await navigator.clipboard.writeText(url);
+        status.textContent="Public profile link copied.";
+      }catch(error){status.textContent=error.message||"Could not create link.";}
+    });
   }
-  function share(){
-    const payload={v:1,name:(document.querySelector(".google-username")?.textContent||"Fracture Player").slice(0,24),owned:owned().slice(0,300),favorites:favs().slice(0,300),wishlist:wishlist.slice(0,300)};
-    const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-    const url=location.origin+location.pathname+"#profile="+encoded;
-    show('<h3>Share your collection</h3><p>This link contains only the collection IDs and display name you chose to share. It does not expose your email or Google account.</p><input class="share-link-input" id="shareCollectionUrl" readonly value="'+esc(url)+'"><button class="extra-primary" type="button" id="copyCollectionLink">Copy share link</button><small id="shareCopyStatus" aria-live="polite"></small>');
-    document.getElementById("copyCollectionLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);document.getElementById("shareCopyStatus").textContent="Link copied!";}catch(_){document.getElementById("shareCollectionUrl").select();document.getElementById("shareCopyStatus").textContent="Select and copy the link."; }});
-  }
-  function sharedProfile(){
+  async function share(){profile();}
+  async function sharedProfile(){
     try{
-      const raw=location.hash.slice(9);const data=JSON.parse(decodeURIComponent(escape(atob(raw))));
-      if(data.v!==1)return;
-      const rows=(arr)=>itemRows(arr,"No items shared in this section.");
-      show('<h3>'+esc(data.name||"Fracture Player")+'’s Collection</h3><p>Shared Fracture.gg profile</p><div class="feature-metrics"><div><b>'+((data.owned||[]).length)+'</b><span>Owned</span></div><div><b>'+((data.favorites||[]).length)+'</b><span>Favorites</span></div><div><b>'+((data.wishlist||[]).length)+'</b><span>Wishlist</span></div></div><h4>Owned items</h4>'+rows(data.owned)+'<h4>Favorites</h4>'+rows(data.favorites)+'<h4>Wishlist</h4>'+rows(data.wishlist));
-    }catch(_){}
+      const username=decodeURIComponent(location.hash.slice(9)).trim();
+      if(!username)return;
+      const {data:settings,error}=await supabaseClient.from("collection_settings")
+        .select("user_id,username,show_owned,show_favorites,show_wishlist,is_public")
+        .eq("username",username).eq("is_public",true).maybeSingle();
+      if(error)throw error;
+      if(!settings){show('<h3>Private or unavailable collection</h3><p>This player has not made their collection public.</p>');return;}
+      const {data:rows,error:rowsError}=await supabaseClient.from("collection_items")
+        .select("item_id,item_name,item_image,collection_type")
+        .eq("user_id",settings.user_id);
+      if(rowsError)throw rowsError;
+      const section=(type,visible,title)=>{
+        if(!visible)return "";
+        const selected=(rows||[]).filter(row=>row.collection_type===type);
+        return '<h4>'+title+'</h4>'+(selected.length?'<div class="extra-results">'+selected.map(row=>'<div class="extra-item">'+(row.item_image?'<img src="'+esc(row.item_image)+'" alt="">':'')+'<span>'+esc(row.item_name)+'</span></div>').join("")+'</div>':'<p>No items shared in this section.</p>');
+      };
+      const total=(rows||[]).length;
+      show('<h3>'+esc(settings.username)+'’s Collection</h3><p>Public Fracture.gg profile</p><div class="feature-metrics"><div><b>'+((rows||[]).filter(x=>x.collection_type==="owned").length)+'</b><span>Owned shared</span></div><div><b>'+((rows||[]).filter(x=>x.collection_type==="favorite").length)+'</b><span>Favorites shared</span></div><div><b>'+((rows||[]).filter(x=>x.collection_type==="wishlist").length)+'</b><span>Wishlist shared</span></div></div>'+section("owned",settings.show_owned,"Owned items")+section("favorite",settings.show_favorites,"Favorites")+section("wishlist",settings.show_wishlist,"Wishlist"));
+    }catch(error){console.error("Could not load public collection:",error);show('<h3>Could not load collection</h3><p>Please try again later.</p>');}
   }
   toolbar.addEventListener("click",e=>{
     const b=e.target.closest("[data-tool]");if(!b)return;
@@ -1184,7 +1353,10 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   });
   panel.addEventListener("click",e=>{
     const b=e.target.closest("[data-remove-wish]");if(!b)return;
-    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);write(STORE,wishlist);refreshCount();wish();
+    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist updated on this device, but cloud sync failed: "+error.message);});refreshCount();wish();
+  });
+  window.addEventListener("fracture:collections-updated",()=>{
+    wishlist=read(STORE,[]);refreshCount();
   });
   refreshCount();
   if(location.hash.startsWith("#profile="))setTimeout(sharedProfile,700);
