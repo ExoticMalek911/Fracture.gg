@@ -102,6 +102,12 @@ async function syncFractureCollectionsInternal(user) {
     const { error: migrationFlagError } = await supabaseClient.from("collection_settings")
       .update({ collections_migrated: true, updated_at: new Date().toISOString() }).eq("user_id", user.id);
     if (migrationFlagError) throw migrationFlagError;
+    const { data: migratedItems, error: migratedReadError } = await supabaseClient.from("collection_items")
+      .select("item_id,collection_type").eq("user_id", user.id);
+    if (migratedReadError) throw migratedReadError;
+    for (const type of ["owned", "favorite", "wishlist"]) {
+      writeLocalCollection(type, (migratedItems || []).filter(row => row.collection_type === type).map(row => row.item_id));
+    }
     try { localStorage.setItem("fracture_collection_owner_v1", user.id); } catch (_) {}
   } else {
     for (const type of ["owned", "favorite", "wishlist"]) {
