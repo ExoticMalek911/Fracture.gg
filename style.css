@@ -2485,3 +2485,23 @@ body > .account-area .account-status {
   opacity: .65;
   cursor: wait;
 }
+
+
+/* Community and collection tools */
+.wishlist-add{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:12px 0 18px}
+.wishlist-add select{flex:1;min-width:220px}
+.feature-panel h4{margin:20px 0 10px;color:var(--text);font-size:.82rem;letter-spacing:.04em}
+.feature-panel .extra-item button{margin-left:auto;border:0;border-radius:7px;padding:4px 9px;background:rgba(255,70,110,.13);color:#ff9ab5}
+.analytics-line{margin:12px 0}
+.analytics-line>div{display:flex;justify-content:space-between;color:var(--muted);font-size:.76rem;margin-bottom:6px}
+.analytics-line>i{display:block;height:8px;overflow:hidden;border-radius:20px;background:var(--surface-3)}
+.analytics-line>i>span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#7252e8,#b49cff)}
+.analytics-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+.analytics-type{display:flex;justify-content:space-between;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.public-profile{display:flex;align-items:center;gap:12px;margin:12px 0 18px}
+.public-profile img,.profile-placeholder{width:54px;height:54px;border-radius:50%;object-fit:cover;border:1px solid rgba(146,117,255,.5)}
+.profile-placeholder{display:grid;place-items:center;background:linear-gradient(135deg,#a991ff,#6846e5);font-weight:900;font-size:1.3rem}
+.public-profile>div:last-child{display:grid;gap:5px}
+.public-profile span{font-size:.7rem;color:var(--muted)}
+.share-link-input{width:100%;margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:.72rem}
+@media(max-width:600px){.wishlist-add{align-items:stretch}.wishlist-add select,.wishlist-add button{width:100%}}
