@@ -2456,3 +2456,32 @@ body > .account-area .account-status {
     max-width: calc(100vw - 20px);
   }
 }
+
+
+/* Google account sign-out control */
+.sign-out-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-height: 32px;
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.sign-out-button:hover {
+  color: var(--text);
+  background: var(--surface-3);
+  border-color: rgba(146,117,255,.55);
+}
+.sign-out-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
