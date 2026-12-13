@@ -557,7 +557,7 @@ function openMenu(key, button) {
 function getVisibleItems() {
   let result = [...items];
 
-  if (state.q) result = result.filter(item => item.name.toLowerCase().includes(state.q));
+  if (state.q) result = result.filter(item => [item.name,item.setName,item.series,item.type,item.rarityLabel,item.seasonLabel].filter(Boolean).join(" ").toLowerCase().includes(state.q));
   if (state.r) result = result.filter(item => item.rarity === state.r);
   if (state.t) result = result.filter(item => item.type === state.t);
   if (state.se) result = result.filter(item => item.seasonLabel === state.se);
@@ -1110,4 +1110,82 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   function compare(){const a=items.slice().sort((x,y)=>x.name.localeCompare(y.name));show('<h3>Item Comparison</h3><p>Compare two items in today’s shop.</p><div class="extra-select-grid"><label>First item<select id="compareA">'+opts(a,"Choose first item")+'</select></label><label>Second item<select id="compareB">'+opts(a,"Choose second item")+'</select></label></div><div id="compareResults" class="extra-results">Choose two items to compare.</div>');const update=()=>{const x=items.find(z=>z.uid===document.getElementById("compareA").value),y=items.find(z=>z.uid===document.getElementById("compareB").value);if(!x||!y){document.getElementById("compareResults").textContent="Choose two items to compare.";return;}const rows=[["Price",z=>z.price.toLocaleString()+" V-Bucks"],["Rarity",z=>z.rarityLabel],["Type",z=>TYPE_LABELS[z.type]||z.type],["Season",z=>z.seasonLabel||"N/A"],["Set",z=>z.setName||"N/A"]];document.getElementById("compareResults").innerHTML='<div class="compare-grid"><b>Attribute</b><b>'+esc(x.name)+'</b><b>'+esc(y.name)+'</b>'+rows.map(([l,fn])=>'<span>'+l+'</span><span>'+esc(fn(x))+'</span><span>'+esc(fn(y))+'</span>').join("")+'</div>';};["compareA","compareB"].forEach(id=>document.getElementById(id).addEventListener("change",update));}
   function outfit(){const a=ofType("outfit");if(!a.length){show('<h3>Random Outfit Picker</h3><p>No outfits are available in today’s shop.</p>');return;}const x=a[Math.floor(Math.random()*a.length)];show('<h3>Random Outfit Picker</h3><p>A random outfit from today’s shop:</p><div class="random-outfit">'+(x.img?'<img src="'+esc(x.img)+'" alt="'+esc(x.name)+'">':'')+'<div><b>'+esc(x.name)+'</b><span>'+esc(x.rarityLabel)+' · '+x.price.toLocaleString()+' V-Bucks</span></div></div><button type="button" class="extra-primary" id="anotherOutfit">Pick another</button><button type="button" class="extra-secondary" id="openOutfit">View item</button>');document.getElementById("anotherOutfit").addEventListener("click",outfit);document.getElementById("openOutfit").addEventListener("click",()=>openItemModal(x.uid));}
   toolbar.addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(!b)return;switch(b.dataset.tool){case"set-explorer":setExplorer();break;case"combo":combo();break;case"calendar":calendar();break;case"collection":collection();break;case"compare":compare();break;case"outfit":outfit();break;}});
+})();
+
+
+/* My Locker, Wishlist, Profile sharing, Shop Analytics and smart discovery */
+(() => {
+  const toolbar=document.getElementById("featureToolbar");
+  const panel=document.getElementById("featurePanel");
+  if(!toolbar||!panel||toolbar.dataset.communityTools==="1")return;
+  toolbar.dataset.communityTools="1";
+  const actions=toolbar.querySelector(".feature-actions");
+  actions.insertAdjacentHTML("beforeend",
+    '<button data-tool="locker">🗄️ My Locker</button>'+
+    '<button data-tool="wishlist">☆ Wishlist <b id="wishlistCount">0</b></button>'+
+    '<button data-tool="profile">👤 My Profile</button>'+
+    '<button data-tool="analytics">▤ Shop analytics</button>'+
+    '<button data-tool="share-collection">↗ Share collection</button>');
+  const STORE="fracture_wishlist_v1";
+  const read=(key,def=[])=>{try{return JSON.parse(localStorage.getItem(key))??def;}catch(_){return def;}};
+  const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch(_){}};
+  const ident=x=>String(x.itemId||x.uid||x.name);
+  const favs=()=>read("fracture_favorites",[]);
+  const owned=()=>read("fracture_owned",[]);
+  let wishlist=read(STORE,[]);
+  const matches=(arr,x)=>arr.includes(ident(x))||(x.legacyItemId&&arr.includes(String(x.legacyItemId)));
+  const esc=x=>safe(String(x??""));
+  const show=html=>{panel.innerHTML=html;panel.hidden=false;panel.scrollIntoView({behavior:"smooth",block:"nearest"});};
+  const itemRows=(keys,empty)=>{const found=(keys||[]).map(k=>items.find(x=>ident(x)===String(k)||String(x.legacyItemId||"")===String(k))).filter(Boolean);return found.length?'<div class="extra-results">'+found.map(x=>'<div class="extra-item">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'')+'<span>'+esc(x.name)+'</span><b>'+Number(x.price||0).toLocaleString()+' V-Bucks</b><button type="button" data-remove-wish="'+esc(ident(x))+'" aria-label="Remove">×</button></div>').join("")+'</div>':'<p>'+empty+'</p>';};
+  const refreshCount=()=>{const el=document.getElementById("wishlistCount");if(el)el.textContent=wishlist.length;};
+  function locker(){
+    const f=favs(),o=owned();
+    show('<h3>My Locker</h3><p>Your personal collection, saved on this device.</p><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned items</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div><h4>Owned items</h4>'+itemRows(o,"You have not marked any items as owned yet.")+'<h4>Favorites</h4>'+itemRows(f,"You have not added any favorites yet.")+'<h4>Wishlist</h4>'+itemRows(wishlist,"Your wishlist is empty.")+'<button class="extra-primary" type="button" data-tool="share-collection">Share my collection</button>');
+  }
+  function wish(){
+    const options=items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+esc(ident(x))+'">'+esc(x.name)+'</option>').join("");
+    show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist is saved on this device.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
+    document.getElementById("addWishlist")?.addEventListener("click",()=>{const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);refreshCount();wish();}});
+  }
+  function analytics(){
+    const total=items.length,spend=items.reduce((n,x)=>n+Number(x.price||0),0),rarities={};
+    items.forEach(x=>{const r=x.rarityLabel||x.rarity||"Other";rarities[r]=(rarities[r]||0)+1;});
+    const bars=Object.entries(rarities).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="analytics-line"><div><span>'+esc(name)+'</span><b>'+n+'</b></div><i><span style="width:'+(total?n/total*100:0)+'%"></span></i></div>').join("");
+    const types={};items.forEach(x=>{const t=TYPE_LABELS[x.type]||x.type||"Other";types[t]=(types[t]||0)+1;});
+    const typeRows=Object.entries(types).sort((a,b)=>b[1]-a[1]).map(([name,n])=>'<div class="analytics-type"><span>'+esc(name)+'</span><b>'+n+'</b></div>').join("");
+    show('<h3>Shop Analytics</h3><p>Live breakdown of the current Item Shop.</p><div class="feature-metrics"><div><b>'+total+'</b><span>Cosmetics</span></div><div><b>'+spend.toLocaleString()+'</b><span>Total V-Bucks</span></div><div><b>'+Object.keys(rarities).length+'</b><span>Rarity types</span></div></div><h4>Rarity breakdown</h4>'+bars+'<h4>Cosmetic types</h4><div class="analytics-types">'+typeRows+'</div>');
+  }
+  async function profile(){
+    const f=favs(),o=owned();
+    let user=null;try{const result=await supabaseClient?.auth.getUser();user=result?.data?.user||null;}catch(_){}
+    const metadata=user?.user_metadata||{};
+    const name=metadata.fracture_username||metadata.full_name||user?.email?.split("@")[0]||"Fracture player";
+    const avatar=metadata.avatar_url||metadata.picture||"";
+    show('<h3>My Profile</h3><div class="public-profile">'+(avatar?'<img src="'+esc(avatar)+'" alt="">':'<div class="profile-placeholder">F</div>')+'<div><b>'+esc(name)+'</b><span>'+ (user?"Connected with Google":"Local profile · sign in to sync account features")+'</span></div></div><div class="feature-metrics"><div><b>'+o.length+'</b><span>Owned</span></div><div><b>'+f.length+'</b><span>Favorites</span></div><div><b>'+wishlist.length+'</b><span>Wishlist</span></div></div><p>Your profile collection stays private unless you choose to share it.</p><button class="extra-primary" type="button" data-tool="share-collection">Create shareable profile link</button>');
+  }
+  function share(){
+    const payload={v:1,name:(document.querySelector(".google-username")?.textContent||"Fracture Player").slice(0,24),owned:owned().slice(0,300),favorites:favs().slice(0,300),wishlist:wishlist.slice(0,300)};
+    const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    const url=location.origin+location.pathname+"#profile="+encoded;
+    show('<h3>Share your collection</h3><p>This link contains only the collection IDs and display name you chose to share. It does not expose your email or Google account.</p><input class="share-link-input" id="shareCollectionUrl" readonly value="'+esc(url)+'"><button class="extra-primary" type="button" id="copyCollectionLink">Copy share link</button><small id="shareCopyStatus" aria-live="polite"></small>');
+    document.getElementById("copyCollectionLink")?.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(url);document.getElementById("shareCopyStatus").textContent="Link copied!";}catch(_){document.getElementById("shareCollectionUrl").select();document.getElementById("shareCopyStatus").textContent="Select and copy the link."; }});
+  }
+  function sharedProfile(){
+    try{
+      const raw=location.hash.slice(9);const data=JSON.parse(decodeURIComponent(escape(atob(raw))));
+      if(data.v!==1)return;
+      const rows=(arr)=>itemRows(arr,"No items shared in this section.");
+      show('<h3>'+esc(data.name||"Fracture Player")+'’s Collection</h3><p>Shared Fracture.gg profile</p><div class="feature-metrics"><div><b>'+((data.owned||[]).length)+'</b><span>Owned</span></div><div><b>'+((data.favorites||[]).length)+'</b><span>Favorites</span></div><div><b>'+((data.wishlist||[]).length)+'</b><span>Wishlist</span></div></div><h4>Owned items</h4>'+rows(data.owned)+'<h4>Favorites</h4>'+rows(data.favorites)+'<h4>Wishlist</h4>'+rows(data.wishlist));
+    }catch(_){}
+  }
+  toolbar.addEventListener("click",e=>{
+    const b=e.target.closest("[data-tool]");if(!b)return;
+    switch(b.dataset.tool){case"locker":locker();break;case"wishlist":wish();break;case"profile":profile();break;case"analytics":analytics();break;case"share-collection":share();break;}
+  });
+  panel.addEventListener("click",e=>{
+    const b=e.target.closest("[data-remove-wish]");if(!b)return;
+    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);write(STORE,wishlist);refreshCount();wish();
+  });
+  refreshCount();
+  if(location.hash.startsWith("#profile="))setTimeout(sharedProfile,700);
 })();
