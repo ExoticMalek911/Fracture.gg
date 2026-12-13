@@ -2505,3 +2505,39 @@ body > .account-area .account-status {
 .public-profile span{font-size:.7rem;color:var(--muted)}
 .share-link-input{width:100%;margin:10px 0;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);font-size:.72rem}
 @media(max-width:600px){.wishlist-add{align-items:stretch}.wishlist-add select,.wishlist-add button{width:100%}}
+
+
+/* Supabase collection privacy controls */
+.collection-privacy-settings{
+  display:grid;
+  gap:10px;
+  margin-top:16px;
+  padding:15px;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:var(--surface);
+}
+.collection-privacy-settings>label{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  color:var(--text);
+  font-size:.78rem;
+  font-weight:650;
+}
+.collection-privacy-settings input[type="checkbox"]{
+  width:16px;
+  height:16px;
+  accent-color:#9275ff;
+}
+.collection-privacy-settings p,
+.collection-privacy-settings small{
+  margin:0;
+  color:var(--muted);
+  font-size:.7rem;
+  line-height:1.55;
+}
+.collection-privacy-settings .extra-secondary{
+  width:max-content;
+  max-width:100%;
+}
