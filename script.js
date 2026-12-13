@@ -56,6 +56,13 @@ async function syncFractureCollections(user) {
       .select().single();
     if (error) throw error;
     settings = data;
+  } else {
+    const username = user.user_metadata?.fracture_username || null;
+    if (username && settings.username !== username) {
+      const { error } = await supabaseClient.from("collection_settings")
+        .update({ username, updated_at: new Date().toISOString() }).eq("user_id", user.id);
+      if (error) console.warn("Could not update collection username:", error.message);
+    }
   }
 
   const { data: remoteItems, error: itemsError } = await supabaseClient
@@ -380,9 +387,6 @@ async function saveFractureUsername(event){
   try{
     const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
     if(saveError)throw saveError;
-    await saveCollectionSettings({username,is_public:false,show_owned:false,show_favorites:false,show_wishlist:false}).catch(async err=>{
-      if(!/duplicate key|unique/i.test(err.message||"")) throw err;
-    });
     hideUsernameModal();await updateAccountUI(data.user,false);
   }catch(saveError){
     console.error("Could not save Fracture username:",saveError);
