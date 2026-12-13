@@ -81,7 +81,7 @@ async function syncFractureCollectionsInternal(user) {
     .eq("user_id", user.id);
   if (itemsError) throw itemsError;
 
-  if (isFirstSync) {
+  if (!settings.collections_migrated) {
     const migrationRows = [];
     for (const type of ["owned", "favorite", "wishlist"]) {
       for (const id of readLocalCollection(type)) {
@@ -99,6 +99,10 @@ async function syncFractureCollectionsInternal(user) {
       const { error } = await supabaseClient.from("collection_items").upsert(migrationRows, { onConflict: "user_id,item_id,collection_type" });
       if (error) throw error;
     }
+    const { error: migrationFlagError } = await supabaseClient.from("collection_settings")
+      .update({ collections_migrated: true, updated_at: new Date().toISOString() }).eq("user_id", user.id);
+    if (migrationFlagError) throw migrationFlagError;
+    try { localStorage.setItem("fracture_collection_owner_v1", user.id); } catch (_) {}
   } else {
     for (const type of ["owned", "favorite", "wishlist"]) {
       writeLocalCollection(type, (remoteItems || []).filter(row => row.collection_type === type).map(row => row.item_id));
