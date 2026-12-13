@@ -2425,3 +2425,34 @@ body.light-mode .username-modal input{background:#f5f5fb;color:#222}
 @media (max-width: 390px) {
   .site-header { padding-top: 82px !important; }
 }
+
+
+/* Account control: place it at the actual top-left of the page */
+body > .account-area {
+  display: flex;
+  position: relative;
+  z-index: 1300;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 40px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 12px 0;
+}
+body > .account-area .account-status {
+  padding-left: 3px;
+  text-align: left;
+}
+@media (max-width: 700px) {
+  body > .theme-switcher {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin: 0 0 12px auto;
+    width: max-content;
+  }
+  body > .account-area {
+    margin: 0 0 14px 0;
+    max-width: calc(100vw - 20px);
+  }
+}
