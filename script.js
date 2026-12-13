@@ -276,7 +276,7 @@ async function updateAccountUI(user,askForUsername=true) {
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
   if(!button||!status||!area)return;
-  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
+  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
   const google=identities.find(identity=>identity.provider==="google");
@@ -293,13 +293,43 @@ async function updateAccountUI(user,askForUsername=true) {
     const img=profile.querySelector(".google-avatar");
     if(avatar){img.src=avatar;img.hidden=false;}else{img.hidden=true;}
     profile.querySelector(".google-username").textContent=displayName;
+    let signOut=area.querySelector("#signOutButton");
+    if(!signOut){
+      signOut=document.createElement("button");
+      signOut.id="signOutButton";
+      signOut.type="button";
+      signOut.className="sign-out-button";
+      signOut.textContent="Sign out";
+      signOut.addEventListener("click",signOutGoogleAccount);
+      area.appendChild(signOut);
+    }
+    signOut.hidden=false;
     status.hidden=true;
     if(!metadata.fracture_username&&askForUsername&&!usernamePromptOpen)showUsernameModal("");
   }else{
     if(profile)profile.remove();
+    const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();
     button.hidden=false;button.disabled=false;
     button.querySelector("span").textContent="Sign in with Google";
     status.hidden=false;status.textContent=user.email||"Signed in";
+  }
+}
+async function signOutGoogleAccount(){
+  const button=document.getElementById("signOutButton");
+  if(!supabaseClient||!button)return;
+  button.disabled=true;
+  button.textContent="Signing out...";
+  try{
+    const {error}=await supabaseClient.auth.signOut({scope:"local"});
+    if(error)throw error;
+    visitorId="";
+    await updateAccountUI(null,false);
+    await refreshReactions();
+  }catch(error){
+    console.error("Google sign-out failed:",error);
+    button.disabled=false;
+    button.textContent="Sign out";
+    alert("Could not sign out: "+(error.message||"Please try again."));
   }
 }
 async function connectGoogleAccount(){
