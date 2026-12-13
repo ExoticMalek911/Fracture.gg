@@ -41,8 +41,19 @@ async function getCollectionUser() {
   if (error) throw error;
   return data.user || null;
 }
-async function syncFractureCollections(user) {
-  if (!supabaseClient || !user?.id) return;
+let collectionSyncPromise = null;
+let collectionSyncUserId = "";
+function syncFractureCollections(user) {
+  if (!supabaseClient || !user?.id) return Promise.resolve();
+  if (collectionSyncPromise && collectionSyncUserId === user.id) return collectionSyncPromise;
+  collectionSyncUserId = user.id;
+  collectionSyncPromise = syncFractureCollectionsInternal(user).finally(() => {
+    collectionSyncPromise = null;
+    collectionSyncUserId = "";
+  });
+  return collectionSyncPromise;
+}
+async function syncFractureCollectionsInternal(user) {
   const { data: currentSettings, error: settingsReadError } = await supabaseClient
     .from("collection_settings").select("*").eq("user_id", user.id).maybeSingle();
   if (settingsReadError) throw settingsReadError;
@@ -1274,7 +1285,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   function wish(){
     const options=items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+esc(ident(x))+'">'+esc(x.name)+'</option>').join("");
     show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist syncs with your Fracture account when signed in.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
-    document.getElementById("addWishlist")?.addEventListener("click",()=>{const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
+    document.getElementById("addWishlist")?.addEventListener("click",()=>{if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
   }
   function analytics(){
     const total=items.length,spend=items.reduce((n,x)=>n+Number(x.price||0),0),rarities={};
