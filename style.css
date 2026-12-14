@@ -1,4 +1,12 @@
 
+@font-face {
+  font-family: "Burbank Big";
+  src: url("./assets/fonts/BurbankBigCondensedBlack.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
 :root {
   --bg: #090b14;
   --surface: #111625;
