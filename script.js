@@ -792,9 +792,9 @@ function commentAvatarHTML(comment){
 function commentsSectionHTML(item){
  const canComment=!!window.__fractureGoogleConnected;
  return `<section class="item-comments epic-chat" id="itemComments" data-item-id="${safe(item.itemId||item.uid)}">
- <div class="comments-heading"><div><span class="chat-eyebrow">FRACTURE COMMUNITY</span><h3>Item discussion</h3><p>Talk with players about this cosmetic.</p></div><span class="comments-count" id="commentsCount">…</span></div>
- <div class="comments-compose" id="commentsCompose">${canComment?`<form id="commentForm" class="chat-compose-form"><div class="compose-avatar">${commentAvatarHTML({username:"You",avatar_url:window.__fractureUserAvatar||""})}</div><div class="compose-main"><textarea id="commentInput" maxlength="500" rows="2" placeholder="Message the community…" required></textarea><div class="comment-compose-footer"><span>Be respectful · 500 characters max</span><button type="submit" id="postComment"><span>Send message</span><b>➤</b></button></div></div></form>`:`<div class="chat-signin"><div class="chat-lock">✦</div><div><strong>Join the conversation</strong><p>Connect your Google account to send messages and react.</p></div><button type="button" class="comments-connect" id="commentsConnect">Connect</button></div>`}</div>
- <div class="comments-list" id="commentsList"><div class="comments-loading">Loading conversation…</div></div></section>`;
+ <div class="comments-heading"><div><span class="chat-eyebrow">COMMUNITY COMMENTS</span><h3>Comments</h3><p>Share your thoughts on this item.</p></div><span class="comments-count" id="commentsCount">…</span></div>
+ <div class="comments-compose" id="commentsCompose">${canComment?`<form id="commentForm" class="chat-compose-form"><div class="compose-avatar">${commentAvatarHTML({username:"You",avatar_url:window.__fractureUserAvatar||""})}</div><div class="compose-main"><textarea id="commentInput" maxlength="500" rows="2" placeholder="Write a comment…" required></textarea><div class="comment-compose-footer"><span>Keep it friendly · 500 characters max</span><button type="submit" id="postComment"><span>Post comment</span><b>➤</b></button></div></div></form>`:`<div class="chat-signin"><div class="chat-lock">✦</div><div><strong>Join the discussion</strong><p>Connect your Google account to post comments and vote.</p></div><button type="button" class="comments-connect" id="commentsConnect">Connect</button></div>`}</div>
+ <div class="comments-list" id="commentsList"><div class="comments-loading">Loading comments…</div></div></section>`;
 }
 function renderCommentMessage(comment,reactions,children){
  const own=comment.user_id===visitorId,mine=reactions.mine[comment.id]||0;
@@ -810,9 +810,9 @@ function renderCommentMessage(comment,reactions,children){
 async function loadItemComments(item){
  const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");if(!list)return;
  if(!supabaseClient){list.innerHTML='<div class="comments-empty">Comments are unavailable right now. Please reload the page.</div>';if(count)count.textContent="—";return;}
- const itemId=String(item.itemId||item.uid);list.innerHTML='<div class="comments-loading">Loading conversation…</div>';
+ const itemId=String(item.itemId||item.uid);list.innerHTML='<div class="comments-loading">Loading comments…</div>';
  let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",itemId).order("created_at",{ascending:false}).limit(150);
- if(error){console.error("Could not load item comments:",error);list.innerHTML='<div class="comments-empty">The conversation could not be loaded.</div>';if(count)count.textContent="—";return;}
+ if(error){console.error("Could not load comments:",error);list.innerHTML='<div class="comments-empty">The conversation could not be loaded.</div>';if(count)count.textContent="—";return;}
  if(!data.length&&item.legacyItemId&&item.legacyItemId!==itemId){const legacy=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",String(item.legacyItemId)).order("created_at",{ascending:false}).limit(150);if(!legacy.error&&legacy.data?.length)data=legacy.data;}
  if(count)count.textContent=String(data.length);
  if(!data.length){list.innerHTML='<div class="comments-empty"><span>✦</span><strong>It’s quiet in here.</strong><p>Be the first to start this discussion.</p></div>';return;}
@@ -830,8 +830,8 @@ async function submitItemComment(event){
  const section=document.getElementById("itemComments"),input=document.getElementById("commentInput"),button=document.getElementById("postComment"),itemId=section?.dataset.itemId,content=(input?.value||"").trim();
  if(!itemId||!content||content.length>500)return;commentsBusy=true;if(button){button.disabled=true;button.textContent="Sending…";}
  try{const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});if(error)throw error;input.value="";const item=items.find(x=>String(x.itemId||x.uid)===itemId);if(item)await loadItemComments(item);}
- catch(error){console.error("Could not post comment:",error);alert("Couldn't send your message. Please try again.");}
- finally{commentsBusy=false;if(button){button.disabled=false;button.innerHTML='<span>Send message</span><b>➤</b>';}}
+ catch(error){console.error("Could not post comment:",error);alert("Couldn't post your comment. Please try again.");}
+ finally{commentsBusy=false;if(button){button.disabled=false;button.innerHTML='<span>Post comment</span><b>➤</b>';}}
 }
 async function submitCommentReply(form){
  if(!window.__fractureGoogleConnected||!supabaseClient)return;const parentId=form.dataset.replyForm,section=document.getElementById("itemComments"),content=(form.querySelector("textarea")?.value||"").trim();
