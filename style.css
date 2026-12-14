@@ -2549,3 +2549,61 @@ body > .account-area .account-status {
   width:max-content;
   max-width:100%;
 }
+
+
+/* Epic-style conversation panel */
+.epic-chat{background:linear-gradient(155deg,#111522 0%,#0b0e18 58%,#101020 100%);border-color:rgba(139,116,255,.22);border-radius:18px}
+.epic-chat:after{content:"LIVE DISCUSSION";color:rgba(182,169,255,.16)}
+.epic-chat .comments-heading{padding:23px 24px 19px}
+.epic-chat .chat-eyebrow{display:block;margin-bottom:7px;color:#a995ff;font-size:.57rem;font-weight:900;letter-spacing:.2em}
+.epic-chat .comments-heading h3{font-size:1.25rem;letter-spacing:-.035em}
+.epic-chat .comments-heading h3:before{display:none}
+.epic-chat .comments-heading p{margin:6px 0 0;color:#858ba0;font-size:.7rem}
+.epic-chat .comments-count{min-width:42px;height:36px;border-radius:10px;font-size:.75rem}
+.epic-chat .comments-compose{margin:15px 17px 10px;padding:14px;border-radius:13px;background:rgba(5,8,16,.62);border-color:rgba(148,133,205,.15)}
+.epic-chat .comments-compose:before{display:none}
+.chat-compose-form{display:flex;align-items:flex-start;gap:11px}
+.compose-avatar .comment-avatar,.compose-avatar .comment-avatar-fallback{width:36px;height:36px;flex-basis:36px;border-radius:50%}
+.compose-main{min-width:0;flex:1}
+.epic-chat #commentInput{min-height:68px;resize:vertical;border-radius:10px;background:#0c101c;border-color:rgba(141,135,175,.2);font-size:.77rem}
+.epic-chat .comment-compose-footer{margin-top:9px}
+.epic-chat .comment-compose-footer span{font-size:.6rem}
+.epic-chat .comment-compose-footer button{min-height:34px;padding:7px 12px;border-radius:8px;font-size:.68rem}
+.epic-chat .comment-compose-footer button b{font-size:.85rem}
+.chat-signin{display:flex;align-items:center;gap:12px}
+.chat-lock{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(162,139,255,.25);border-radius:10px;background:rgba(134,106,255,.12);color:#c8baff}
+.chat-signin>div:nth-child(2){flex:1;min-width:0}
+.chat-signin strong{color:#eeeaff;font-size:.76rem}
+.chat-signin p{margin:4px 0 0;color:#888da2;font-size:.65rem}
+.chat-signin .comments-connect{min-height:34px;padding:7px 12px;border-radius:8px;font-size:.66rem}
+.epic-chat .comments-list{gap:0;padding:2px 17px 17px}
+.epic-chat .comment-card{gap:10px;padding:15px 9px;border-bottom:1px solid rgba(151,145,184,.11)}
+.epic-chat .comment-avatar,.epic-chat .comment-avatar-fallback{width:35px;height:35px;flex-basis:35px;border-radius:50%;border-color:rgba(159,143,230,.28)}
+.epic-chat .comment-meta{gap:8px}
+.epic-chat .comment-meta strong{font-size:.72rem}
+.epic-chat .comment-meta time{font-size:.58rem}
+.chat-you-tag{padding:2px 5px;border-radius:4px;background:rgba(144,113,255,.15);color:#bcaaff;font-size:.48rem;font-weight:900;letter-spacing:.08em}
+.epic-chat .comment-body>p{margin:6px 0 9px;color:#d1d3df;font-size:.75rem;line-height:1.65}
+.comment-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.comment-vote,.comment-reply{display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:4px 8px;border:1px solid rgba(144,143,170,.15);border-radius:7px;background:rgba(255,255,255,.025);color:#9298ad;font:inherit;font-size:.61rem;cursor:pointer;transition:.18s ease}
+.comment-vote span{font-size:.58rem}.comment-vote b{font-size:.6rem;font-weight:800}
+.comment-vote:hover,.comment-reply:hover{border-color:rgba(158,137,255,.4);background:rgba(142,112,255,.1);color:#ddd5ff}
+.comment-vote.active-like{border-color:rgba(89,208,157,.35);background:rgba(61,190,136,.12);color:#79e0b4}
+.comment-vote.active-dislike{border-color:rgba(240,117,137,.32);background:rgba(220,83,112,.1);color:#f09aaa}
+.comment-vote:disabled{opacity:.55;cursor:wait}.comment-reply{border-color:transparent;background:transparent}
+.epic-chat .comment-delete{margin:0 0 0 auto;font-size:.58rem}
+.comment-replies{margin:12px 0 0 2px;padding-left:13px;border-left:2px solid rgba(143,119,255,.25)}
+.replies-label{margin:0 0 4px;color:#777e96;font-size:.49rem;font-weight:900;letter-spacing:.15em}
+.comment-replies .comment-card{padding:10px 3px;border-bottom:0}
+.comment-replies .comment-avatar,.comment-replies .comment-avatar-fallback{width:29px;height:29px;flex-basis:29px}
+.inline-reply-form{margin:10px 0 4px;padding:10px;border:1px solid rgba(144,127,207,.17);border-radius:9px;background:rgba(5,8,16,.5)}
+.inline-reply-form[hidden]{display:none}
+.inline-reply-form textarea{display:block;width:100%;min-height:55px;resize:vertical;padding:9px 10px;border:1px solid rgba(144,143,170,.2);border-radius:7px;background:#090d18;color:#f4f1ff;font:inherit;font-size:.7rem;outline:none}
+.inline-reply-form textarea:focus{border-color:#9275ff}
+.inline-reply-form>div{display:flex;justify-content:flex-end;gap:7px;margin-top:8px}
+.inline-reply-form button{padding:6px 10px;border:1px solid rgba(151,134,212,.2);border-radius:7px;background:rgba(255,255,255,.04);color:#bcb6d2;font-size:.62rem;font-weight:800;cursor:pointer}
+.inline-reply-form button[type=submit]{background:linear-gradient(110deg,#9878ff,#6949d6);color:white}
+.inline-reply-form button:disabled{opacity:.55;cursor:wait}
+.epic-chat .comments-empty{display:grid;justify-items:center;gap:6px;margin:8px 0 14px;padding:27px 12px;border:1px dashed rgba(153,142,190,.18);border-radius:12px;background:rgba(255,255,255,.012)}
+.epic-chat .comments-empty>span{color:#aa96ff;font-size:1.1rem}.epic-chat .comments-empty strong{color:#e7e3f5;font-size:.76rem}.epic-chat .comments-empty p{margin:0;color:#858ba0;font-size:.65rem}
+@media(max-width:520px){.epic-chat .comments-heading{padding:19px 15px 16px}.epic-chat .comments-compose{margin:12px 10px 8px;padding:11px}.epic-chat .comments-list{padding:0 10px 12px}.epic-chat .comment-card{gap:8px;padding:12px 5px}.chat-compose-form{gap:8px}.compose-avatar .comment-avatar,.compose-avatar .comment-avatar-fallback{width:31px;height:31px;flex-basis:31px}.chat-signin{align-items:flex-start;flex-wrap:wrap}.chat-signin>div:nth-child(2){min-width:calc(100% - 55px)}.chat-signin .comments-connect{margin-left:48px}}
