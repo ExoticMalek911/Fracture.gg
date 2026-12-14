@@ -782,93 +782,81 @@ function render() {
   updateCountdowns();
 }
 
+
 let commentsBusy=false;
+let commentActionBusy=new Set();
 function commentAvatarHTML(comment){
-  const avatar=comment.avatar_url||"";
-  const initial=(comment.username||"U").trim().charAt(0).toUpperCase()||"U";
-  return avatar
-    ? `<img class="comment-avatar" src="${safe(avatar)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=comment-avatar-fallback>${safe(initial)}</span>'">`
-    : `<span class="comment-avatar-fallback">${safe(initial)}</span>`;
+ const avatar=comment.avatar_url||"",initial=(comment.username||"U").trim().charAt(0).toUpperCase()||"U";
+ return avatar?`<img class="comment-avatar" src="${safe(avatar)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=comment-avatar-fallback>${safe(initial)}</span>'">`:`<span class="comment-avatar-fallback">${safe(initial)}</span>`;
 }
 function commentsSectionHTML(item){
-  const canComment=!!window.__fractureGoogleConnected;
-  return `<section class="item-comments" id="itemComments" data-item-id="${safe(item.itemId||item.uid)}">
-    <div class="comments-heading"><div><h3>Comments</h3><p>Share your thoughts about this item</p></div><span class="comments-count" id="commentsCount">…</span></div>
-    <div class="comments-compose" id="commentsCompose">
-      ${canComment
-        ? `<form id="commentForm"><textarea id="commentInput" maxlength="500" rows="3" placeholder="Write a comment…" required></textarea><div class="comment-compose-footer"><span>Up to 500 characters</span><button type="submit" id="postComment">Post comment</button></div></form>`
-        : `<p class="comments-signin-note">Connect your Google account to join the conversation.</p><button type="button" class="comments-connect" id="commentsConnect">Connect with Google</button>`}
-    </div>
-    <div class="comments-list" id="commentsList"><div class="comments-loading">Loading comments…</div></div>
-  </section>`;
+ const canComment=!!window.__fractureGoogleConnected;
+ return `<section class="item-comments epic-chat" id="itemComments" data-item-id="${safe(item.itemId||item.uid)}">
+ <div class="comments-heading"><div><span class="chat-eyebrow">FRACTURE COMMUNITY</span><h3>Item discussion</h3><p>Talk with players about this cosmetic.</p></div><span class="comments-count" id="commentsCount">…</span></div>
+ <div class="comments-compose" id="commentsCompose">${canComment?`<form id="commentForm" class="chat-compose-form"><div class="compose-avatar">${commentAvatarHTML({username:"You",avatar_url:window.__fractureUserAvatar||""})}</div><div class="compose-main"><textarea id="commentInput" maxlength="500" rows="2" placeholder="Message the community…" required></textarea><div class="comment-compose-footer"><span>Be respectful · 500 characters max</span><button type="submit" id="postComment"><span>Send message</span><b>➤</b></button></div></div></form>`:`<div class="chat-signin"><div class="chat-lock">✦</div><div><strong>Join the conversation</strong><p>Connect your Google account to send messages and react.</p></div><button type="button" class="comments-connect" id="commentsConnect">Connect</button></div>`}</div>
+ <div class="comments-list" id="commentsList"><div class="comments-loading">Loading conversation…</div></div></section>`;
+}
+function renderCommentMessage(comment,reactions,children){
+ const own=comment.user_id===visitorId,mine=reactions.mine[comment.id]||0;
+ const likes=reactions.counts[comment.id]?.likes||0,dislikes=reactions.counts[comment.id]?.dislikes||0;
+ const date=comment.created_at?new Date(comment.created_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
+ const replyHTML=(children||[]).map(child=>renderCommentMessage(child,reactions,[])).join("");
+ return `<article class="comment-card chat-message${own?" own-message":""}" data-comment-id="${safe(comment.id)}">${commentAvatarHTML(comment)}<div class="comment-body">
+ <div class="comment-meta"><strong>${safe(comment.username||"Player")}</strong>${own?'<span class="chat-you-tag">YOU</span>':""}<time>${safe(date)}</time></div><p>${safe(comment.content)}</p>
+ <div class="comment-actions"><button type="button" class="comment-vote${mine===1?" active-like":""}" data-comment-vote="1" data-comment-id="${safe(comment.id)}" aria-pressed="${mine===1}" title="Like"><span>▲</span><b>${likes}</b></button><button type="button" class="comment-vote dislike${mine===-1?" active-dislike":""}" data-comment-vote="-1" data-comment-id="${safe(comment.id)}" aria-pressed="${mine===-1}" title="Dislike"><span>▼</span><b>${dislikes}</b></button><button type="button" class="comment-reply" data-reply="${safe(comment.id)}">↩ Reply</button>${own?'<button type="button" class="comment-delete" data-delete-comment>Delete</button>':""}</div>
+ <form class="inline-reply-form" data-reply-form="${safe(comment.id)}" hidden><textarea maxlength="500" rows="2" placeholder="Write a reply…" required></textarea><div><button type="button" data-cancel-reply>Cancel</button><button type="submit">Reply</button></div></form>
+ ${replyHTML?`<div class="comment-replies"><div class="replies-label">REPLIES</div>${replyHTML}</div>`:""}</div></article>`;
 }
 async function loadItemComments(item){
-  const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");
-  if(!list)return;
-  if(!supabaseClient){list.innerHTML='<div class="comments-empty">Comments are unavailable right now. Please reload the page.</div>';if(count)count.textContent="—";return;}
-  const itemId=String(item.itemId||item.uid);
-  list.innerHTML='<div class="comments-loading">Loading comments…</div>';
-  let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",itemId).order("created_at",{ascending:false}).limit(100);
-  if(error){console.error("Could not load item comments:",error);list.innerHTML='<div class="comments-empty">Comments are temporarily unavailable.</div>';if(count)count.textContent="—";return;}
-  // Preserve visibility of older comments that used the shared offer ID.
-  if(!data.length && item.legacyItemId && item.legacyItemId!==itemId){
-    const legacy=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at").eq("item_id",String(item.legacyItemId)).order("created_at",{ascending:false}).limit(100);
-    if(!legacy.error && legacy.data?.length)data=legacy.data;
-  }
-  if(count)count.textContent=String(data.length);
-  if(!data.length){list.innerHTML='<div class="comments-empty">No comments yet. Start the conversation!</div>';return;}
-  list.innerHTML=data.map(comment=>{
-    const date=comment.created_at?new Date(comment.created_at).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}):"";
-    const own=comment.user_id===visitorId;
-    return `<article class="comment-card" data-comment-id="${safe(comment.id)}">
-      ${commentAvatarHTML(comment)}
-      <div class="comment-body"><div class="comment-meta"><strong>${safe(comment.username||"Player")}</strong><time>${safe(date)}</time></div><p>${safe(comment.content)}</p>${own?'<button type="button" class="comment-delete" data-delete-comment>Delete</button>':""}</div>
-    </article>`;
-  }).join("");
+ const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");if(!list)return;
+ if(!supabaseClient){list.innerHTML='<div class="comments-empty">Comments are unavailable right now. Please reload the page.</div>';if(count)count.textContent="—";return;}
+ const itemId=String(item.itemId||item.uid);list.innerHTML='<div class="comments-loading">Loading conversation…</div>';
+ let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",itemId).order("created_at",{ascending:false}).limit(150);
+ if(error){console.error("Could not load item comments:",error);list.innerHTML='<div class="comments-empty">The conversation could not be loaded.</div>';if(count)count.textContent="—";return;}
+ if(!data.length&&item.legacyItemId&&item.legacyItemId!==itemId){const legacy=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",String(item.legacyItemId)).order("created_at",{ascending:false}).limit(150);if(!legacy.error&&legacy.data?.length)data=legacy.data;}
+ if(count)count.textContent=String(data.length);
+ if(!data.length){list.innerHTML='<div class="comments-empty"><span>✦</span><strong>It’s quiet in here.</strong><p>Be the first to start this discussion.</p></div>';return;}
+ const ids=data.map(row=>row.id);
+ const rr=ids.length?await supabaseClient.from("item_comment_reactions").select("comment_id,user_id,reaction").in("comment_id",ids):{data:[],error:null};
+ if(rr.error)console.warn("Could not load comment reactions:",rr.error);
+ const reactions={counts:{},mine:{}};
+ (rr.data||[]).forEach(row=>{const b=reactions.counts[row.comment_id]||(reactions.counts[row.comment_id]={likes:0,dislikes:0});if(row.reaction===1)b.likes++;else if(row.reaction===-1)b.dislikes++;if(row.user_id===visitorId)reactions.mine[row.comment_id]=row.reaction;});
+ const roots=data.filter(row=>!row.parent_comment_id),children={};
+ data.filter(row=>row.parent_comment_id).forEach(row=>(children[row.parent_comment_id]||(children[row.parent_comment_id]=[])).push(row));
+ list.innerHTML=roots.length?roots.map(row=>renderCommentMessage(row,reactions,children[row.id]||[])).join(""):'<div class="comments-empty">No top-level messages yet.</div>';
 }
 async function submitItemComment(event){
-  event.preventDefault();
-  if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}
-  if(!supabaseClient||commentsBusy)return;
-  const section=document.getElementById("itemComments"),input=document.getElementById("commentInput"),button=document.getElementById("postComment");
-  const itemId=section?.dataset.itemId,content=(input?.value||"").trim();
-  if(!itemId||!content)return;
-  if(content.length>500)return;
-  commentsBusy=true;button.disabled=true;button.textContent="Posting…";
-  try{
-    const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});
-    if(error)throw error;
-    input.value="";
-    const currentItem=items.find(candidate=>String(candidate.itemId||candidate.uid)===itemId);
-    if(currentItem)await loadItemComments(currentItem);
-  }catch(error){
-    console.error("Could not post comment:",error);
-    alert("Couldn't post your comment. Please try again.");
-  }finally{
-    commentsBusy=false;button.disabled=false;button.textContent="Post comment";
-  }
+ event.preventDefault();if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}if(!supabaseClient||commentsBusy)return;
+ const section=document.getElementById("itemComments"),input=document.getElementById("commentInput"),button=document.getElementById("postComment"),itemId=section?.dataset.itemId,content=(input?.value||"").trim();
+ if(!itemId||!content||content.length>500)return;commentsBusy=true;if(button){button.disabled=true;button.textContent="Sending…";}
+ try{const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});if(error)throw error;input.value="";const item=items.find(x=>String(x.itemId||x.uid)===itemId);if(item)await loadItemComments(item);}
+ catch(error){console.error("Could not post comment:",error);alert("Couldn't send your message. Please try again.");}
+ finally{commentsBusy=false;if(button){button.disabled=false;button.innerHTML='<span>Send message</span><b>➤</b>';}}
+}
+async function submitCommentReply(form){
+ if(!window.__fractureGoogleConnected||!supabaseClient)return;const parentId=form.dataset.replyForm,section=document.getElementById("itemComments"),content=(form.querySelector("textarea")?.value||"").trim();
+ if(!parentId||!content||content.length>500||commentActionBusy.has(parentId))return;commentActionBusy.add(parentId);
+ const submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent="Sending…";}
+ try{const {error}=await supabaseClient.from("item_comments").insert({item_id:section.dataset.itemId,parent_comment_id:parentId,content});if(error)throw error;const item=items.find(x=>String(x.itemId||x.uid)===section.dataset.itemId);if(item)await loadItemComments(item);}
+ catch(error){console.error("Could not post reply:",error);alert("Couldn't send your reply. Please try again.");if(submit){submit.disabled=false;submit.textContent="Reply";}}
+ finally{commentActionBusy.delete(parentId);}
+}
+async function toggleCommentVote(button){
+ if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}if(!supabaseClient)return;
+ const id=button.dataset.commentId,vote=Number(button.dataset.commentVote);if(!id||![-1,1].includes(vote)||commentActionBusy.has("vote:"+id))return;
+ commentActionBusy.add("vote:"+id);button.disabled=true;
+ try{const {data:existing,error:readError}=await supabaseClient.from("item_comment_reactions").select("reaction").eq("comment_id",id).eq("user_id",visitorId).maybeSingle();if(readError)throw readError;
+ if(existing?.reaction===vote){const {error}=await supabaseClient.from("item_comment_reactions").delete().eq("comment_id",id).eq("user_id",visitorId);if(error)throw error;}
+ else{const {error}=await supabaseClient.from("item_comment_reactions").upsert({comment_id:id,user_id:visitorId,reaction:vote},{onConflict:"comment_id,user_id"});if(error)throw error;}
+ const section=document.getElementById("itemComments"),item=items.find(x=>String(x.itemId||x.uid)===section?.dataset.itemId);if(item)await loadItemComments(item);}
+ catch(error){console.error("Could not react to comment:",error);alert("Couldn't update your reaction. Please try again.");}
+ finally{commentActionBusy.delete("vote:"+id);button.disabled=false;}
 }
 async function deleteItemComment(button){
-  if(!window.__fractureGoogleConnected||!supabaseClient)return;
-  const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;
-  if(!id||!confirm("Delete your comment?"))return;
-  button.disabled=true;
-  try{
-    const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);
-    if(error)throw error;
-    card.remove();
-  }catch(error){
-    console.error("Could not delete comment:",error);
-    alert("Couldn't delete this comment. Please try again.");
-    button.disabled=false;
-    return;
-  }
-  const count=document.getElementById("commentsCount");
-  if(count)count.textContent=String(Math.max(0,Number(count.textContent||0)-1));
-  const list=document.getElementById("commentsList");
-  if(list&&!list.querySelector(".comment-card"))list.innerHTML='<div class="comments-empty">No comments yet. Start the conversation!</div>';
+ if(!window.__fractureGoogleConnected||!supabaseClient)return;const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;if(!id||!confirm("Delete your message?"))return;button.disabled=true;
+ try{const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);if(error)throw error;const section=document.getElementById("itemComments"),item=items.find(x=>String(x.itemId||x.uid)===section?.dataset.itemId);if(item)await loadItemComments(item);}
+ catch(error){console.error("Could not delete comment:",error);alert("Couldn't delete your message. Please try again.");button.disabled=false;}
 }
-
 function openItemModal(uid) {
   const item = items.find(candidate => candidate.uid === uid);
   if (!item) return;
@@ -952,11 +940,13 @@ function wire() {
   $("modalContent").addEventListener("submit",event=>{
     if(event.target.id==="commentForm")submitItemComment(event);
   });
+  $("modalContent").addEventListener("submit",event=>{const reply=event.target.closest("[data-reply-form]");if(reply){event.preventDefault();submitCommentReply(reply);}});
   $("modalContent").addEventListener("click",event=>{
-    const connect=event.target.closest("#commentsConnect");
-    if(connect){connectGoogleAccount();return;}
-    const del=event.target.closest("[data-delete-comment]");
-    if(del)deleteItemComment(del);
+    const connect=event.target.closest("#commentsConnect");if(connect){connectGoogleAccount();return;}
+    const del=event.target.closest("[data-delete-comment]");if(del){deleteItemComment(del);return;}
+    const vote=event.target.closest("[data-comment-vote]");if(vote){toggleCommentVote(vote);return;}
+    const reply=event.target.closest("[data-reply]");if(reply){if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}const form=$("modalContent").querySelector('[data-reply-form="'+reply.dataset.reply+'"]');if(form){form.hidden=!form.hidden;if(!form.hidden)form.querySelector("textarea")?.focus();}return;}
+    const cancel=event.target.closest("[data-cancel-reply]");if(cancel){const form=cancel.closest("[data-reply-form]");if(form)form.hidden=true;}
   });
 
   $("itemModal").addEventListener("click", event => {
