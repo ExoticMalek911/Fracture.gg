@@ -2607,3 +2607,36 @@ body > .account-area .account-status {
 .epic-chat .comments-empty{display:grid;justify-items:center;gap:6px;margin:8px 0 14px;padding:27px 12px;border:1px dashed rgba(153,142,190,.18);border-radius:12px;background:rgba(255,255,255,.012)}
 .epic-chat .comments-empty>span{color:#aa96ff;font-size:1.1rem}.epic-chat .comments-empty strong{color:#e7e3f5;font-size:.76rem}.epic-chat .comments-empty p{margin:0;color:#858ba0;font-size:.65rem}
 @media(max-width:520px){.epic-chat .comments-heading{padding:19px 15px 16px}.epic-chat .comments-compose{margin:12px 10px 8px;padding:11px}.epic-chat .comments-list{padding:0 10px 12px}.epic-chat .comment-card{gap:8px;padding:12px 5px}.chat-compose-form{gap:8px}.compose-avatar .comment-avatar,.compose-avatar .comment-avatar-fallback{width:31px;height:31px;flex-basis:31px}.chat-signin{align-items:flex-start;flex-wrap:wrap}.chat-signin>div:nth-child(2){min-width:calc(100% - 55px)}.chat-signin .comments-connect{margin-left:48px}}
+
+
+/* Epic Games Launcher-inspired comments — not a live chat */
+.epic-chat:after{content:"PLAYER COMMUNITY"}
+.epic-chat .chat-eyebrow{letter-spacing:.16em}
+.epic-chat .comments-heading h3{font-size:1.35rem}
+.epic-chat .comments-compose{background:linear-gradient(145deg,rgba(20,25,39,.96),rgba(11,14,24,.98));border-color:rgba(151,137,207,.2)}
+.epic-chat #commentInput{min-height:78px}
+.epic-chat .comments-list{padding-top:5px}
+.epic-chat .comment-card{padding:17px 12px;border:1px solid transparent;border-bottom-color:rgba(151,145,184,.12);border-radius:12px;transition:background .22s ease,border-color .22s ease,transform .22s ease}
+.epic-chat .comment-card:hover{background:linear-gradient(100deg,rgba(126,105,207,.105),rgba(255,255,255,.018));border-color:rgba(153,135,222,.14);transform:translateX(2px)}
+.epic-chat .comment-meta strong{font-size:.78rem}
+.epic-chat .comment-body>p{font-size:.78rem;line-height:1.7}
+.epic-chat .comment-vote{position:relative;overflow:hidden;min-width:49px;min-height:30px;justify-content:center;border-radius:8px;background:rgba(255,255,255,.035);transition:transform .18s cubic-bezier(.2,.8,.2,1),background .18s,border-color .18s,color .18s,box-shadow .18s}
+.epic-chat .comment-vote span{font-size:.66rem;transition:transform .2s ease}
+.epic-chat .comment-vote:hover{transform:translateY(-2px) scale(1.045);border-color:rgba(174,153,255,.48);background:rgba(143,117,255,.13);color:#eee8ff;box-shadow:0 5px 16px rgba(0,0,0,.2),0 0 14px rgba(139,111,255,.1)}
+.epic-chat .comment-vote[data-comment-vote="1"]:hover span{transform:translateY(-2px)}
+.epic-chat .comment-vote[data-comment-vote="-1"]:hover span{transform:translateY(2px)}
+.epic-chat .comment-vote:active{transform:scale(.91)}
+.epic-chat .comment-vote.active-like{background:rgba(76,190,139,.14);border-color:rgba(91,220,160,.42);color:#83e6b8;box-shadow:0 0 15px rgba(66,190,135,.08)}
+.epic-chat .comment-vote.active-dislike{background:rgba(218,91,116,.13);border-color:rgba(237,119,143,.4);color:#f2a0b0;box-shadow:0 0 15px rgba(218,91,116,.08)}
+.epic-chat .comment-vote.active-like span{animation:fractureVoteUp .28s ease}
+.epic-chat .comment-vote.active-dislike span{animation:fractureVoteDown .28s ease}
+.epic-chat .comment-reply{min-height:30px;padding:5px 9px;border-radius:8px;transition:color .18s,background .18s,transform .18s}
+.epic-chat .comment-reply:hover{transform:translateY(-1px);background:rgba(144,117,255,.1);color:#d9ceff}
+.epic-chat .inline-reply-form{animation:fractureReplyIn .2s ease both}
+.epic-chat .comment-replies{animation:fractureReplyIn .24s ease both}
+.epic-chat .comments-empty{animation:fractureReplyIn .3s ease both}
+@keyframes fractureVoteUp{0%{transform:translateY(3px) scale(.7)}65%{transform:translateY(-3px) scale(1.22)}100%{transform:translateY(0) scale(1)}}
+@keyframes fractureVoteDown{0%{transform:translateY(-3px) scale(.7)}65%{transform:translateY(3px) scale(1.22)}100%{transform:translateY(0) scale(1)}}
+@keyframes fractureReplyIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(hover:none){.epic-chat .comment-card:hover{transform:none}.epic-chat .comment-vote:hover,.epic-chat .comment-reply:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.epic-chat *, .epic-chat *:before,.epic-chat *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
