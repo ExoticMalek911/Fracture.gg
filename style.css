@@ -2879,3 +2879,36 @@ body>.account-area{position:fixed!important;top:14px!important;left:16px!importa
  body>.account-area{top:10px!important;left:10px!important}
  .shop-countdown{margin-top:16px!important}
 }
+
+
+/* FINAL FIX: keep both controls viewport-fixed at every breakpoint */
+html body > #themeSwitcher,
+html body > .theme-switcher#themeSwitcher{
+  position:fixed!important;
+  top:12px!important;
+  right:14px!important;
+  left:auto!important;
+  bottom:auto!important;
+  margin:0!important;
+  z-index:5000!important;
+}
+html body > #accountArea,
+html body > .account-area#accountArea{
+  position:fixed!important;
+  top:12px!important;
+  left:14px!important;
+  right:auto!important;
+  bottom:auto!important;
+  margin:0!important;
+  z-index:5000!important;
+}
+@media(max-width:700px){
+  html body > #themeSwitcher{top:10px!important;right:10px!important}
+  html body > #accountArea{top:10px!important;left:10px!important}
+  body{padding-top:112px!important}
+}
+@media(max-width:390px){
+  html body > #themeSwitcher{top:8px!important;right:8px!important}
+  html body > #accountArea{top:8px!important;left:8px!important}
+  body{padding-top:116px!important}
+}
