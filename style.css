@@ -2828,3 +2828,18 @@ body > .account-area .account-status {
 #accountArea .google-profile{box-sizing:border-box!important;height:54px!important;min-height:54px!important;min-width:190px;padding:7px 11px!important;align-items:center!important}
 #accountArea .google-avatar{width:38px!important;height:38px!important;flex:0 0 38px!important}
 @media(max-width:600px){#accountArea{margin-top:-14px!important;margin-bottom:18px!important}#accountArea .account-controls{gap:9px!important}}
+
+
+/* Align account controls with Dark / Light switcher */
+.site-header .account-area{top:18px!important;left:20px!important;margin:0!important}
+#accountArea{margin-top:0!important;margin-bottom:0!important}
+.theme-switcher{top:18px!important;right:20px!important}
+@media(max-width:700px){
+ .site-header .account-area{position:absolute!important;top:10px!important;left:10px!important;right:auto!important;margin:0!important;align-items:flex-start!important}
+ .theme-switcher{top:10px!important;right:10px!important}
+ #accountArea{margin-top:0!important;margin-bottom:0!important}
+}
+@media(max-width:390px){
+ .site-header .account-area{top:10px!important;left:8px!important}
+ .theme-switcher{top:10px!important;right:8px!important}
+}
