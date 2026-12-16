@@ -433,7 +433,7 @@ async function updateAccountUI(user,askForUsername=true) {
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
   if(!button||!status||!area)return;
-  if(!user){window.__fractureGoogleConnected=false;window.__fractureUserAvatar="";visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
+  if(!user){window.__fractureGoogleConnected=false;window.__fractureUserAvatar="";visitorId="";const controls=area.querySelector(".account-controls");if(controls)controls.remove();const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
   const google=identities.find(identity=>identity.provider==="google");
@@ -447,7 +447,10 @@ async function updateAccountUI(user,askForUsername=true) {
     window.__fractureUserAvatar=avatar;
     const displayName=metadata.fracture_username||identityData.name||identityData.full_name||user.email?.split("@")[0]||"Google user";
     button.hidden=true;
-    if(!profile){profile=document.createElement("div");profile.className="google-profile";profile.innerHTML='<img class="google-avatar" alt="Google profile photo"><div class="google-profile-copy"><strong class="google-username"></strong><span class="google-connected-label">Connected with Google</span></div>';area.appendChild(profile);}
+    let controls=area.querySelector(".account-controls");
+    if(!controls){controls=document.createElement("div");controls.className="account-controls";area.appendChild(controls);}
+    if(!profile){profile=document.createElement("div");profile.className="google-profile";profile.innerHTML='<img class="google-avatar" alt="Google profile photo"><div class="google-profile-copy"><strong class="google-username"></strong><span class="google-connected-label">Connected with Google</span></div>';controls.appendChild(profile);}
+    else if(profile.parentElement!==controls)controls.appendChild(profile);
     const img=profile.querySelector(".google-avatar");
     if(avatar){img.src=avatar;img.hidden=false;}else{img.hidden=true;}
     profile.querySelector(".google-username").textContent=displayName;
@@ -456,14 +459,14 @@ async function updateAccountUI(user,askForUsername=true) {
       changeUsername=document.createElement("button");
       changeUsername.id="changeUsernameButton";
       changeUsername.type="button";
-      changeUsername.className="sign-out-button change-username-button";
+      changeUsername.className="account-menu-item change-username-button";
       changeUsername.textContent="Change Username";
       changeUsername.addEventListener("click",async()=>{
+        closeAccountMenu();
         const {data,error}=await supabaseClient.auth.getUser();
         if(error){showFractureAlert("Could not load your account details. Please try again.");return;}
         showUsernameModal(data.user?.user_metadata?.fracture_username||"", "change");
       });
-      area.appendChild(changeUsername);
     }
     changeUsername.hidden=false;
     let signOut=area.querySelector("#signOutButton");
@@ -471,12 +474,41 @@ async function updateAccountUI(user,askForUsername=true) {
       signOut=document.createElement("button");
       signOut.id="signOutButton";
       signOut.type="button";
-      signOut.className="sign-out-button";
+      signOut.className="account-menu-item account-menu-signout";
       signOut.textContent="Sign out";
-      signOut.addEventListener("click",signOutGoogleAccount);
-      area.appendChild(signOut);
+      signOut.addEventListener("click",()=>{closeAccountMenu();signOutGoogleAccount();});
     }
     signOut.hidden=false;
+    let menuButton=controls.querySelector("#accountMenuButton");
+    let menu=controls.querySelector("#accountMenu");
+    if(!menuButton){
+      menuButton=document.createElement("button");
+      menuButton.id="accountMenuButton";
+      menuButton.type="button";
+      menuButton.className="account-menu-trigger";
+      menuButton.setAttribute("aria-label","Open account menu");
+      menuButton.setAttribute("aria-expanded","false");
+      menuButton.setAttribute("aria-controls","accountMenu");
+      menuButton.innerHTML='<span></span><span></span><span></span>';
+      menuButton.addEventListener("click",event=>{
+        event.stopPropagation();
+        const opening=!menu.classList.contains("open");
+        menu.classList.toggle("open",opening);
+        menuButton.setAttribute("aria-expanded",String(opening));
+        menuButton.setAttribute("aria-label",opening?"Close account menu":"Open account menu");
+      });
+      controls.appendChild(menuButton);
+      document.addEventListener("click",event=>{if(!controls.contains(event.target))closeAccountMenu();});
+      document.addEventListener("keydown",event=>{if(event.key==="Escape")closeAccountMenu();});
+    }
+    if(!menu){
+      menu=document.createElement("div");
+      menu.id="accountMenu";
+      menu.className="account-menu";
+      menu.setAttribute("aria-label","Account menu");
+      controls.appendChild(menu);
+    }
+    menu.append(changeUsername,signOut);
     status.hidden=true;
     syncFractureCollections(user).catch(error=>console.error("Collection sync failed:",error));
     if(!metadata.fracture_username&&askForUsername&&!usernamePromptOpen)showUsernameModal("");
@@ -489,6 +521,11 @@ async function updateAccountUI(user,askForUsername=true) {
     button.querySelector("span").textContent="Sign in with Google";
     status.hidden=false;status.textContent=user.email||"Signed in";
   }
+}
+function closeAccountMenu(){
+ const menu=document.getElementById("accountMenu"),trigger=document.getElementById("accountMenuButton");
+ if(menu)menu.classList.remove("open");
+ if(trigger){trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-label","Open account menu");}
 }
 function showFractureDialog({title="Fracture",message="",confirmLabel="OK",cancelLabel="",showCancel=false,inputValue=null,placeholder="",danger=false}={}){
   return new Promise(resolve=>{
