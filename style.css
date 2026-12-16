@@ -2662,3 +2662,21 @@ body > .account-area .account-status {
 .fracture-confirm-yes { background: linear-gradient(135deg,#7957ed,#5935c9); box-shadow: 0 7px 22px rgba(105,70,220,.25); }
 .fracture-confirm-actions button:hover { transform: translateY(-2px); filter: brightness(1.12); }
 @media (max-width: 480px) { .fracture-confirm-modal { padding: 24px 19px; } .fracture-confirm-actions button { min-width: 0; flex: 1; } }
+
+
+/* Fracture-native dialogs and notifications */
+.fracture-confirm-backdrop{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(3,5,12,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.fracture-confirm-modal{width:min(440px,100%);max-height:min(85vh,700px);overflow:auto;text-align:center;padding:30px;border:1px solid rgba(155,133,255,.24);border-radius:20px;background:linear-gradient(150deg,#171a2a 0%,#0c0f1a 72%);box-shadow:0 24px 90px rgba(0,0,0,.58),0 0 45px rgba(112,83,220,.12)}
+.fracture-confirm-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 16px;border:1px solid rgba(153,119,255,.35);border-radius:16px;background:rgba(124,92,255,.13);color:#c1afff;font-size:1.35rem;font-weight:950}
+.fracture-confirm-modal h2{margin:0 0 9px;color:#f5f2ff;font-size:1.35rem}
+.fracture-confirm-modal p{margin:0;color:#aeb7cc;font-size:.86rem;line-height:1.65;overflow-wrap:anywhere}
+.fracture-confirm-actions{display:flex;justify-content:center;gap:10px;margin-top:24px}
+.fracture-confirm-actions button{min-width:112px;min-height:42px;padding:10px 19px;border:1px solid rgba(255,255,255,.12);border-radius:10px;color:#fff;font:inherit;font-size:.78rem;font-weight:850;cursor:pointer;transition:transform .18s ease,filter .18s ease,background .18s ease}
+.fracture-confirm-cancel{background:rgba(255,255,255,.07)}
+.fracture-confirm-yes{background:linear-gradient(135deg,#7957ed,#5935c9);box-shadow:0 7px 22px rgba(105,70,220,.25)}
+.fracture-confirm-danger{background:linear-gradient(135deg,#d94f70,#a92c50);box-shadow:0 7px 22px rgba(190,52,91,.2)}
+.fracture-confirm-actions button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.fracture-dialog-input{display:block;width:100%;box-sizing:border-box;margin-top:18px;padding:12px 13px;border:1px solid rgba(151,137,207,.28);border-radius:10px;background:#090d18;color:#f4f1ff;font:inherit;font-size:.84rem;outline:none}
+.fracture-dialog-input:focus{border-color:#9275ff;box-shadow:0 0 0 3px rgba(146,117,255,.12)}
+@media(max-width:480px){.fracture-confirm-modal{padding:24px 19px}.fracture-confirm-actions button{min-width:0;flex:1}}
+@media(prefers-reduced-motion:reduce){.fracture-confirm-actions button{transition:none}}
