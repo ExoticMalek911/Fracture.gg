@@ -387,16 +387,23 @@ async function initReactions() {
 
 
 let usernamePromptOpen=false;
-function showUsernameModal(current=""){
+let usernameModalMode="setup";
+function showUsernameModal(current="",mode="setup"){
   const modal=document.getElementById("usernameModal"),input=document.getElementById("fractureUsername"),error=document.getElementById("usernameError");
+  const title=document.getElementById("usernameTitle"),description=modal?.querySelector("p"),save=document.getElementById("saveUsername"),cancel=document.getElementById("cancelUsername");
   if(!modal||!input)return;
+  usernameModalMode=mode;
   usernamePromptOpen=true;input.value=current||"";if(error)error.textContent="";
+  if(title)title.textContent=mode==="change"?"Change your Fracture username":"Choose your Fracture username";
+  if(description)description.textContent=mode==="change"?"Update the username other players see on Fracture.gg.":"This is how other players will see you on Fracture.gg.";
+  if(save)save.textContent=mode==="change"?"Save changes":"Save username";
+  if(cancel)cancel.hidden=mode!=="change";
   modal.classList.add("open");modal.setAttribute("aria-hidden","false");
   setTimeout(()=>input.focus(),80);
 }
 function hideUsernameModal(){
   const modal=document.getElementById("usernameModal");if(!modal)return;
-  modal.classList.remove("open");modal.setAttribute("aria-hidden","true");usernamePromptOpen=false;
+  modal.classList.remove("open");modal.setAttribute("aria-hidden","true");usernamePromptOpen=false;usernameModalMode="setup";
 }
 async function saveFractureUsername(event){
   event.preventDefault();
@@ -408,21 +415,25 @@ async function saveFractureUsername(event){
   try{
     const {data,error:saveError}=await supabaseClient.auth.updateUser({data:{fracture_username:username}});
     if(saveError)throw saveError;
-    hideUsernameModal();await updateAccountUI(data.user,false);
+    hideUsernameModal();
+    await updateAccountUI(data.user,false);
+    await syncFractureCollections(data.user);
+    showFractureAlert("Your Fracture username has been updated.","Username changed");
   }catch(saveError){
     console.error("Could not save Fracture username:",saveError);
     if(error)error.textContent=saveError.message||"Could not save username. Please try again.";
   }finally{
-    save.disabled=false;save.textContent="Save username";
+    save.disabled=false;save.textContent=usernameModalMode==="change"?"Save changes":"Save username";
   }
 }
 document.getElementById("usernameForm")?.addEventListener("submit",saveFractureUsername);
+document.getElementById("cancelUsername")?.addEventListener("click",hideUsernameModal);
 async function updateAccountUI(user,askForUsername=true) {
   const button=document.getElementById("googleSignIn");
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
   if(!button||!status||!area)return;
-  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
+  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
   const google=identities.find(identity=>identity.provider==="google");
@@ -439,6 +450,17 @@ async function updateAccountUI(user,askForUsername=true) {
     const img=profile.querySelector(".google-avatar");
     if(avatar){img.src=avatar;img.hidden=false;}else{img.hidden=true;}
     profile.querySelector(".google-username").textContent=displayName;
+    let changeUsername=area.querySelector("#changeUsernameButton");
+    if(!changeUsername){
+      changeUsername=document.createElement("button");
+      changeUsername.id="changeUsernameButton";
+      changeUsername.type="button";
+      changeUsername.className="sign-out-button change-username-button";
+      changeUsername.textContent="Change Username";
+      changeUsername.addEventListener("click",()=>showUsernameModal(user.user_metadata?.fracture_username||"", "change"));
+      area.appendChild(changeUsername);
+    }
+    changeUsername.hidden=false;
     let signOut=area.querySelector("#signOutButton");
     if(!signOut){
       signOut=document.createElement("button");
@@ -456,6 +478,7 @@ async function updateAccountUI(user,askForUsername=true) {
   }else{
     if(profile)profile.remove();
     const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();
+    const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();
     button.hidden=false;button.disabled=false;
     button.querySelector("span").textContent="Sign in with Google";
     status.hidden=false;status.textContent=user.email||"Signed in";
