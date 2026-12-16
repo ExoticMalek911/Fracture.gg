@@ -2688,3 +2688,8 @@ body > .account-area .account-status {
 .username-modal>button.username-cancel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#c4c8d5}
 .username-modal>button[hidden]{display:none}
 .username-modal>button.username-cancel:hover{background:rgba(255,255,255,.12)}
+
+
+/* Keep comment refreshes silent: no disruptive loading label or layout jump */
+.comments-loading{display:none!important}
+.comments-list{min-height:0}
