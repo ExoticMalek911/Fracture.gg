@@ -2812,3 +2812,10 @@ body > .account-area .account-status {
 #filters>.menu .opt.all{grid-column:1/-1}
 @media(max-width:700px){.theme-switcher{margin:0 0 14px auto!important}#filters>.menu.open{max-height:min(55vh,380px)!important}}
 @media(prefers-reduced-motion:reduce){#filters>.menu{transition:none}}
+
+/* Official Fracture identity */
+.brand-mark{display:flex;align-items:center;justify-content:center;gap:10px}
+.brand-mark>img{display:block;width:34px;height:34px;object-fit:contain;border-radius:50%;flex:0 0 34px}
+.brand-mark>span{display:inline-flex;align-items:baseline}
+.intro-logo{display:flex;align-items:center;justify-content:center;gap:12px}
+.intro-brand-icon{width:clamp(42px,6vw,68px);height:clamp(42px,6vw,68px);border-radius:50%;object-fit:contain}
