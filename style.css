@@ -2712,3 +2712,11 @@ body > .account-area .account-status {
 .account-menu-signout:hover{background:rgba(255,90,120,.1);color:#ffb4c0}
 @media(max-width:700px){.account-controls{gap:7px}.account-menu{right:auto;left:0;transform-origin:top left}}
 @media(prefers-reduced-motion:reduce){.account-menu,.account-menu-trigger,.account-menu-trigger span,.account-menu-item{transition:none}}
+
+
+/* Align account dropdown to the left and add action icons */
+.account-menu{right:auto!important;left:0!important;transform-origin:top left!important}
+.account-menu-item{display:flex;align-items:center;gap:11px}
+.account-menu-icon{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:0 0 19px;opacity:.9}
+.account-menu-icon svg{display:block;width:18px;height:18px}
+.account-menu-item>span:last-child{flex:1}
