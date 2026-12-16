@@ -2693,3 +2693,22 @@ body > .account-area .account-status {
 /* Keep comment refreshes silent: no disruptive loading label or layout jump */
 .comments-loading{display:none!important}
 .comments-list{min-height:0}
+
+
+/* Expandable account menu */
+.account-controls{position:relative;display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;z-index:1400}
+.account-controls .google-profile{flex:0 1 auto;min-width:0}
+.account-menu-trigger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:38px;height:38px;flex:0 0 38px;border:1px solid var(--line);border-radius:11px;background:var(--surface);cursor:pointer;transition:background .2s ease,border-color .2s ease}
+.account-menu-trigger span{display:block;width:16px;height:2px;border-radius:3px;background:var(--text);transition:transform .2s ease,opacity .2s ease}
+.account-menu-trigger:hover{background:var(--surface-3);border-color:rgba(146,117,255,.6)}
+.account-menu-trigger[aria-expanded="true"] span:first-child{transform:translateY(6px) rotate(45deg)}
+.account-menu-trigger[aria-expanded="true"] span:nth-child(2){opacity:0}
+.account-menu-trigger[aria-expanded="true"] span:last-child{transform:translateY(-6px) rotate(-45deg)}
+.account-menu{position:absolute;top:calc(100% + 9px);right:0;display:flex;flex-direction:column;gap:4px;width:210px;padding:8px;border:1px solid rgba(146,117,255,.24);border-radius:14px;background:var(--surface,#111522);box-shadow:0 18px 48px rgba(0,0,0,.42);opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px) scale(.98);transform-origin:top right;transition:opacity .18s ease,transform .18s ease,visibility .18s ease;z-index:1500}
+.account-menu.open{opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1)}
+.account-menu-item{display:flex;align-items:center;width:100%;min-height:40px;padding:9px 11px;border:0;border-radius:9px;background:transparent;color:var(--text);font:inherit;font-size:.78rem;font-weight:700;text-align:left;cursor:pointer;transition:background .18s ease,color .18s ease}
+.account-menu-item:hover{background:rgba(146,117,255,.13);color:#cbbdff}
+.account-menu-signout{color:#ff9aab}
+.account-menu-signout:hover{background:rgba(255,90,120,.1);color:#ffb4c0}
+@media(max-width:700px){.account-controls{gap:7px}.account-menu{right:auto;left:0;transform-origin:top left}}
+@media(prefers-reduced-motion:reduce){.account-menu,.account-menu-trigger,.account-menu-trigger span,.account-menu-item{transition:none}}
