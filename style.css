@@ -2720,3 +2720,7 @@ body > .account-area .account-status {
 .account-menu-icon{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;flex:0 0 19px;opacity:.9}
 .account-menu-icon svg{display:block;width:18px;height:18px}
 .account-menu-item>span:last-child{flex:1}
+
+
+/* Keep the hamburger button to the LEFT of the Google profile */
+.account-menu-trigger{order:-1}
