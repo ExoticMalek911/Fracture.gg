@@ -2953,3 +2953,38 @@ body.intro-active > #accountArea {
   body > #themeSwitcher { top: 10px !important; right: 10px !important; }
   body > #accountArea { top: 10px !important; left: 10px !important; }
 }
+
+
+/* FINAL CONTROL POSITIONING — keep controls viewport-fixed and outside intro. */
+.intro-screen { z-index: 20000 !important; }
+body > #themeSwitcher {
+  position: fixed !important;
+  top: 14px !important; right: 16px !important; left: auto !important;
+  bottom: auto !important; margin: 0 !important;
+  z-index: 1500 !important;
+}
+body > #accountArea {
+  position: fixed !important;
+  top: 14px !important; left: 16px !important; right: auto !important;
+  bottom: auto !important; margin: 0 !important;
+  z-index: 1500 !important;
+}
+body.intro-active > #themeSwitcher,
+body.intro-active > #accountArea {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+@media (max-width: 700px) {
+  body > #themeSwitcher {
+    position: fixed !important;
+    top: 10px !important; right: 10px !important; left: auto !important;
+    margin: 0 !important;
+  }
+  body > #accountArea {
+    position: fixed !important;
+    top: 62px !important; left: 10px !important; right: auto !important;
+    margin: 0 !important;
+    max-width: calc(100vw - 20px) !important;
+  }
+}
