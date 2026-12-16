@@ -2819,3 +2819,12 @@ body > .account-area .account-status {
 .brand-mark>span{display:inline-flex;align-items:baseline}
 .intro-logo{display:flex;align-items:center;justify-content:center;gap:12px}
 .intro-brand-icon{width:clamp(42px,6vw,68px);height:clamp(42px,6vw,68px);border-radius:50%;object-fit:contain}
+
+
+/* Account header alignment and consistent control sizing */
+#accountArea{margin-top:-22px!important;margin-bottom:22px!important}
+#accountArea .account-controls{display:flex!important;align-items:center!important;gap:10px!important}
+#accountArea .account-menu-trigger{box-sizing:border-box!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex:0 0 54px!important;padding:0!important;align-self:center!important}
+#accountArea .google-profile{box-sizing:border-box!important;height:54px!important;min-height:54px!important;min-width:190px;padding:7px 11px!important;align-items:center!important}
+#accountArea .google-avatar{width:38px!important;height:38px!important;flex:0 0 38px!important}
+@media(max-width:600px){#accountArea{margin-top:-14px!important;margin-bottom:18px!important}#accountArea .account-controls{gap:9px!important}}
