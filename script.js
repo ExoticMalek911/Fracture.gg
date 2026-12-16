@@ -433,7 +433,7 @@ async function updateAccountUI(user,askForUsername=true) {
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
   if(!button||!status||!area)return;
-  if(!user){window.__fractureGoogleConnected=false;visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
+  if(!user){window.__fractureGoogleConnected=false;window.__fractureUserAvatar="";visitorId="";const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
   const google=identities.find(identity=>identity.provider==="google");
@@ -444,6 +444,7 @@ async function updateAccountUI(user,askForUsername=true) {
     const identityData=google.identity_data||{};
     const metadata=user.user_metadata||{};
     const avatar=identityData.avatar_url||identityData.picture||metadata.avatar_url||metadata.picture||"";
+    window.__fractureUserAvatar=avatar;
     const displayName=metadata.fracture_username||identityData.name||identityData.full_name||user.email?.split("@")[0]||"Google user";
     button.hidden=true;
     if(!profile){profile=document.createElement("div");profile.className="google-profile";profile.innerHTML='<img class="google-avatar" alt="Google profile photo"><div class="google-profile-copy"><strong class="google-username"></strong><span class="google-connected-label">Connected with Google</span></div>';area.appendChild(profile);}
@@ -480,6 +481,7 @@ async function updateAccountUI(user,askForUsername=true) {
     syncFractureCollections(user).catch(error=>console.error("Collection sync failed:",error));
     if(!metadata.fracture_username&&askForUsername&&!usernamePromptOpen)showUsernameModal("");
   }else{
+    window.__fractureUserAvatar="";
     if(profile)profile.remove();
     const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();
     const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();
@@ -893,7 +895,8 @@ function render() {
 let commentsBusy=false;
 let commentActionBusy=new Set();
 function commentAvatarHTML(comment){
- const avatar=comment.avatar_url||"",initial=(comment.username||"U").trim().charAt(0).toUpperCase()||"U";
+ const avatar=(comment.user_id&&comment.user_id===visitorId&&window.__fractureUserAvatar)||comment.avatar_url||"";
+ const initial=(comment.username||"U").trim().charAt(0).toUpperCase()||"U";
  return avatar?`<img class="comment-avatar" src="${safe(avatar)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=comment-avatar-fallback>${safe(initial)}</span>'">`:`<span class="comment-avatar-fallback">${safe(initial)}</span>`;
 }
 function commentsSectionHTML(item){
@@ -901,7 +904,7 @@ function commentsSectionHTML(item){
  return `<section class="item-comments epic-chat" id="itemComments" data-item-id="${safe(item.itemId||item.uid)}">
  <div class="comments-heading"><div><span class="chat-eyebrow">COMMUNITY COMMENTS</span><h3>Comments</h3><p>Share your thoughts on this item.</p></div><span class="comments-count" id="commentsCount">…</span></div>
  <div class="comments-compose" id="commentsCompose">${canComment?`<form id="commentForm" class="chat-compose-form"><div class="compose-avatar">${commentAvatarHTML({username:"You",avatar_url:window.__fractureUserAvatar||""})}</div><div class="compose-main"><textarea id="commentInput" maxlength="500" rows="2" placeholder="Write a comment…" required></textarea><div class="comment-compose-footer"><span>Keep it friendly · 500 characters max</span><button type="submit" id="postComment"><span>Post comment</span><b>➤</b></button></div></div></form>`:`<div class="chat-signin"><div class="chat-lock">✦</div><div><strong>Join the discussion</strong><p>Connect your Google account to post comments and vote.</p></div><button type="button" class="comments-connect" id="commentsConnect">Connect</button></div>`}</div>
- <div class="comments-list" id="commentsList"><div class="comments-loading">Loading comments…</div></div></section>`;
+ <div class="comments-list" id="commentsList"></div></section>`;
 }
 function renderCommentMessage(comment,reactions,children){
  const own=comment.user_id===visitorId,mine=reactions.mine[comment.id]||0;
@@ -917,7 +920,7 @@ function renderCommentMessage(comment,reactions,children){
 async function loadItemComments(item){
  const list=document.getElementById("commentsList"),count=document.getElementById("commentsCount");if(!list)return;
  if(!supabaseClient){list.innerHTML='<div class="comments-empty">Comments are unavailable right now. Please reload the page.</div>';if(count)count.textContent="—";return;}
- const itemId=String(item.itemId||item.uid);list.innerHTML='<div class="comments-loading">Loading comments…</div>';
+ const itemId=String(item.itemId||item.uid);
  let {data,error}=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",itemId).order("created_at",{ascending:false}).limit(150);
  if(error){console.error("Could not load comments:",error);list.innerHTML='<div class="comments-empty">The conversation could not be loaded.</div>';if(count)count.textContent="—";return;}
  if(!data.length&&item.legacyItemId&&item.legacyItemId!==itemId){const legacy=await supabaseClient.from("item_comments").select("id,user_id,username,avatar_url,content,created_at,parent_comment_id").eq("item_id",String(item.legacyItemId)).order("created_at",{ascending:false}).limit(150);if(!legacy.error&&legacy.data?.length)data=legacy.data;}
