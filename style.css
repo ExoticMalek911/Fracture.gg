@@ -2912,3 +2912,10 @@ html body > .account-area#accountArea{
   html body > #accountArea{top:8px!important;left:8px!important}
   body{padding-top:116px!important}
 }
+
+/* Keep viewport controls hidden until the intro animation has fully finished. */
+body.intro-active #themeSwitcher,
+body.intro-active #accountArea {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
