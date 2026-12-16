@@ -1275,11 +1275,13 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   const intro = document.getElementById("introScreen");
   if (!intro) return;
 
+  document.body.classList.add("intro-active");
   window.setTimeout(() => intro.classList.add("intro-burst"), 2200);
 
   intro.addEventListener("animationend", event => {
     if (event.target === intro && event.animationName === "fractureScreenBurst") {
       intro.remove();
+      document.body.classList.remove("intro-active");
     }
   });
 })();
