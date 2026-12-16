@@ -457,7 +457,11 @@ async function updateAccountUI(user,askForUsername=true) {
       changeUsername.type="button";
       changeUsername.className="sign-out-button change-username-button";
       changeUsername.textContent="Change Username";
-      changeUsername.addEventListener("click",()=>showUsernameModal(user.user_metadata?.fracture_username||"", "change"));
+      changeUsername.addEventListener("click",async()=>{
+        const {data,error}=await supabaseClient.auth.getUser();
+        if(error){showFractureAlert("Could not load your account details. Please try again.");return;}
+        showUsernameModal(data.user?.user_metadata?.fracture_username||"", "change");
+      });
       area.appendChild(changeUsername);
     }
     changeUsername.hidden=false;
