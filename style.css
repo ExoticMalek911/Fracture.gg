@@ -2680,3 +2680,11 @@ body > .account-area .account-status {
 .fracture-dialog-input:focus{border-color:#9275ff;box-shadow:0 0 0 3px rgba(146,117,255,.12)}
 @media(max-width:480px){.fracture-confirm-modal{padding:24px 19px}.fracture-confirm-actions button{min-width:0;flex:1}}
 @media(prefers-reduced-motion:reduce){.fracture-confirm-actions button{transition:none}}
+
+
+/* Change username account action and modal cancel button */
+.change-username-button{border-color:rgba(146,117,255,.28);color:#c9bdff}
+.change-username-button:hover{border-color:rgba(146,117,255,.65);background:rgba(146,117,255,.1);color:#eee9ff}
+.username-modal>button.username-cancel{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#c4c8d5}
+.username-modal>button[hidden]{display:none}
+.username-modal>button.username-cancel:hover{background:rgba(255,255,255,.12)}
