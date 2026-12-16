@@ -2860,3 +2860,22 @@ body > .account-area .account-status {
   .site-header .account-area{top:0!important}
   .theme-switcher{top:0!important}
 }
+
+
+/* Corner-pinned global controls */
+body{padding-top:92px!important}
+body>.theme-switcher{position:fixed!important;top:14px!important;right:16px!important;left:auto!important;margin:0!important;z-index:1600!important}
+body>.account-area{position:fixed!important;top:14px!important;left:16px!important;right:auto!important;margin:0!important;z-index:1600!important}
+.shop-countdown{margin-top:0!important}
+@media(max-width:700px){
+ body{padding-top:104px!important}
+ body>.theme-switcher{top:12px!important;right:12px!important;left:auto!important}
+ body>.account-area{top:12px!important;left:12px!important;right:auto!important}
+ .shop-countdown{margin-top:12px!important}
+}
+@media(max-width:390px){
+ body{padding-top:112px!important}
+ body>.theme-switcher{top:10px!important;right:10px!important}
+ body>.account-area{top:10px!important;left:10px!important}
+ .shop-countdown{margin-top:16px!important}
+}
