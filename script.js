@@ -460,7 +460,7 @@ async function updateAccountUI(user,askForUsername=true) {
       changeUsername.id="changeUsernameButton";
       changeUsername.type="button";
       changeUsername.className="account-menu-item change-username-button";
-      changeUsername.textContent="Change Username";
+      changeUsername.innerHTML='<span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span><span>Change Username</span>';
       changeUsername.addEventListener("click",async()=>{
         closeAccountMenu();
         const {data,error}=await supabaseClient.auth.getUser();
@@ -475,7 +475,7 @@ async function updateAccountUI(user,askForUsername=true) {
       signOut.id="signOutButton";
       signOut.type="button";
       signOut.className="account-menu-item account-menu-signout";
-      signOut.textContent="Sign out";
+      signOut.innerHTML='<span class="account-menu-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span>Sign out</span>';
       signOut.addEventListener("click",()=>{closeAccountMenu();signOutGoogleAccount();});
     }
     signOut.hidden=false;
