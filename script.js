@@ -464,6 +464,8 @@ async function updateAccountUI(user,askForUsername=true) {
 async function signOutGoogleAccount(){
   const button=document.getElementById("signOutButton");
   if(!supabaseClient||!button)return;
+  const confirmed=window.confirm("Are you sure you want to sign out of your Fracture account?");
+  if(!confirmed)return;
   button.disabled=true;
   button.textContent="Signing out...";
   try{
