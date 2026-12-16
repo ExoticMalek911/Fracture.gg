@@ -2800,3 +2800,15 @@ body > .account-area .account-status {
   .fbar>.ddbtn,.fbar>.chip{font-size:.68rem;padding:8px 6px}
   .seg button{font-size:.63rem;padding-left:3px;padding-right:3px}
 }
+
+
+/* Final flow-based layout repair: no floating controls over shop content */
+.theme-switcher{position:relative!important;inset:auto!important;top:auto!important;right:auto!important;left:auto!important;z-index:5!important;width:max-content;max-width:100%;margin:0 0 16px auto!important}
+#filters{position:relative!important;z-index:2!important;overflow:visible!important}
+#filters>.menu{position:relative!important;inset:auto!important;display:block;width:100%!important;max-width:100%!important;max-height:0!important;min-width:0;margin:0;padding:0 8px;overflow:hidden;border-color:transparent;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-4px);box-shadow:0 16px 38px rgba(0,0,0,.32);transition:max-height .24s ease,margin .2s ease,padding .2s ease,opacity .18s ease,transform .18s ease,border-color .18s ease,visibility .18s ease}
+#filters>.menu.open{max-height:min(60vh,420px)!important;margin-top:8px;padding:8px;overflow-x:hidden;overflow-y:auto;border-color:rgba(160,169,195,.2);opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0)}
+#filters>.menu.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:4px 8px}
+#filters>.menu .opt{min-width:0;overflow-wrap:anywhere}
+#filters>.menu .opt.all{grid-column:1/-1}
+@media(max-width:700px){.theme-switcher{margin:0 0 14px auto!important}#filters>.menu.open{max-height:min(55vh,380px)!important}}
+@media(prefers-reduced-motion:reduce){#filters>.menu{transition:none}}
