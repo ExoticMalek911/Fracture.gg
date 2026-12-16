@@ -461,35 +461,83 @@ async function updateAccountUI(user,askForUsername=true) {
     status.hidden=false;status.textContent=user.email||"Signed in";
   }
 }
-function showSignOutConfirmation(){
+function showFractureDialog({title="Fracture",message="",confirmLabel="OK",cancelLabel="",showCancel=false,inputValue=null,placeholder="",danger=false}={}){
   return new Promise(resolve=>{
     const overlay=document.createElement("div");
     overlay.className="modal-backdrop fracture-confirm-backdrop open";
-    overlay.setAttribute("role","dialog");
-    overlay.setAttribute("aria-modal","true");
-    overlay.setAttribute("aria-labelledby","signOutConfirmTitle");
-    overlay.innerHTML=`
-      <div class="item-modal fracture-confirm-modal">
-        <div class="fracture-confirm-icon">↗</div>
-        <h2 id="signOutConfirmTitle">Sign out?</h2>
-        <p>Are you sure you want to sign out of your Fracture account?</p>
-        <div class="fracture-confirm-actions">
-          <button type="button" class="fracture-confirm-cancel">Cancel</button>
-          <button type="button" class="fracture-confirm-yes">Yes</button>
-        </div>
-      </div>`;
-    const finish=value=>{overlay.remove();resolve(value);};
-    overlay.querySelector(".fracture-confirm-yes").addEventListener("click",()=>finish(true));
-    overlay.querySelector(".fracture-confirm-cancel").addEventListener("click",()=>finish(false));
-    overlay.addEventListener("click",event=>{if(event.target===overlay)finish(false);});
-    const onKey=event=>{if(event.key==="Escape"){document.removeEventListener("keydown",onKey);finish(false);}};
+    overlay.setAttribute("role","presentation");
+    const modal=document.createElement("section");
+    modal.className="item-modal fracture-confirm-modal";
+    modal.setAttribute("role","dialog");
+    modal.setAttribute("aria-modal","true");
+    const heading=document.createElement("h2");
+    heading.textContent=title;
+    heading.id="fractureDialogTitle";
+    modal.setAttribute("aria-labelledby",heading.id);
+    const icon=document.createElement("div");
+    icon.className="fracture-confirm-icon";
+    icon.textContent=danger?"!":"✦";
+    const copy=document.createElement("p");
+    copy.textContent=message;
+    modal.append(icon,heading,copy);
+    let field=null;
+    if(inputValue!==null){
+      field=document.createElement("input");
+      field.className="fracture-dialog-input";
+      field.type="text";
+      field.value=String(inputValue);
+      field.placeholder=placeholder;
+      field.maxLength=80;
+      field.setAttribute("aria-label",placeholder||"Enter a value");
+      modal.append(field);
+    }
+    const actions=document.createElement("div");
+    actions.className="fracture-confirm-actions";
+    if(showCancel){
+      const cancel=document.createElement("button");
+      cancel.type="button";
+      cancel.className="fracture-confirm-cancel";
+      cancel.textContent=cancelLabel||"Cancel";
+      actions.append(cancel);
+      cancel.addEventListener("click",()=>finish(false));
+    }
+    const accept=document.createElement("button");
+    accept.type="button";
+    accept.className="fracture-confirm-yes"+(danger?" fracture-confirm-danger":"");
+    accept.textContent=confirmLabel;
+    actions.append(accept);
+    modal.append(actions);
+    overlay.append(modal);
+    let settled=false;
+    const finish=value=>{
+      if(settled)return;
+      settled=true;
+      document.removeEventListener("keydown",onKey);
+      overlay.remove();
+      resolve(value);
+    };
+    const onKey=event=>{
+      if(event.key==="Escape"&&showCancel){event.preventDefault();finish(false);}
+      if(event.key==="Enter"&&field){event.preventDefault();finish(field.value);}
+    };
+    accept.addEventListener("click",()=>finish(field?field.value:true));
+    overlay.addEventListener("click",event=>{if(event.target===overlay&&showCancel)finish(false);});
     document.addEventListener("keydown",onKey);
-    overlay.querySelector(".fracture-confirm-yes").focus();
-    const originalFinish=finish;
-    // Remove the keyboard listener whenever either action closes the dialog.
-    overlay.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>document.removeEventListener("keydown",onKey),{once:true}));
-    document.body.appendChild(overlay);
+    document.body.append(overlay);
+    (field||accept).focus();
   });
+}
+function showFractureAlert(message,title="Fracture"){
+  return showFractureDialog({title,message:String(message??""),confirmLabel:"OK"});
+}
+function showFractureConfirm(message,title="Please confirm",options={}){
+  return showFractureDialog({title,message:String(message??""),confirmLabel:options.confirmLabel||"Yes",cancelLabel:options.cancelLabel||"Cancel",showCancel:true,danger:!!options.danger});
+}
+function showFracturePrompt(message,defaultValue="",title="Fracture"){
+  return showFractureDialog({title,message:String(message??""),confirmLabel:"Save",cancelLabel:"Cancel",showCancel:true,inputValue:defaultValue,placeholder:"Enter a value"});
+}
+function showSignOutConfirmation(){
+  return showFractureConfirm("Are you sure you want to sign out of your Fracture account?","Sign out?",{confirmLabel:"Yes"});
 }
 async function signOutGoogleAccount(){
   const button=document.getElementById("signOutButton");
@@ -508,7 +556,7 @@ async function signOutGoogleAccount(){
     console.error("Google sign-out failed:",error);
     button.disabled=false;
     button.textContent="Sign out";
-    alert("Could not sign out: "+(error.message||"Please try again."));
+    showFractureAlert("Could not sign out: "+(error.message||"Please try again."));
   }
 }
 async function connectGoogleAccount(){
@@ -531,7 +579,7 @@ async function connectGoogleAccount(){
     button.disabled=false;
     if(label)label.textContent="Continue with Google";
     if(status)status.textContent=error.message;
-    alert("Google sign-in could not start: "+error.message);
+    showFractureAlert("Google sign-in could not start: "+error.message);
   }
 }
 async function refreshReactions() {
@@ -862,7 +910,7 @@ async function submitItemComment(event){
  const section=document.getElementById("itemComments"),input=document.getElementById("commentInput"),button=document.getElementById("postComment"),itemId=section?.dataset.itemId,content=(input?.value||"").trim();
  if(!itemId||!content||content.length>500)return;commentsBusy=true;if(button){button.disabled=true;button.textContent="Sending…";}
  try{const {error}=await supabaseClient.from("item_comments").insert({item_id:itemId,content});if(error)throw error;input.value="";const item=items.find(x=>String(x.itemId||x.uid)===itemId);if(item)await loadItemComments(item);}
- catch(error){console.error("Could not post comment:",error);alert("Couldn't post your comment. Please try again.");}
+ catch(error){console.error("Could not post comment:",error);showFractureAlert("Couldn't post your comment. Please try again.");}
  finally{commentsBusy=false;if(button){button.disabled=false;button.innerHTML='<span>Post comment</span><b>➤</b>';}}
 }
 async function submitCommentReply(form){
@@ -870,7 +918,7 @@ async function submitCommentReply(form){
  if(!parentId||!content||content.length>500||commentActionBusy.has(parentId))return;commentActionBusy.add(parentId);
  const submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.textContent="Sending…";}
  try{const {error}=await supabaseClient.from("item_comments").insert({item_id:section.dataset.itemId,parent_comment_id:parentId,content});if(error)throw error;const item=items.find(x=>String(x.itemId||x.uid)===section.dataset.itemId);if(item)await loadItemComments(item);}
- catch(error){console.error("Could not post reply:",error);alert("Couldn't send your reply. Please try again.");if(submit){submit.disabled=false;submit.textContent="Reply";}}
+ catch(error){console.error("Could not post reply:",error);showFractureAlert("Couldn't send your reply. Please try again.");if(submit){submit.disabled=false;submit.textContent="Reply";}}
  finally{commentActionBusy.delete(parentId);}
 }
 async function toggleCommentVote(button){
@@ -881,13 +929,13 @@ async function toggleCommentVote(button){
  if(existing?.reaction===vote){const {error}=await supabaseClient.from("item_comment_reactions").delete().eq("comment_id",id).eq("user_id",visitorId);if(error)throw error;}
  else{const {error}=await supabaseClient.from("item_comment_reactions").upsert({comment_id:id,user_id:visitorId,reaction:vote},{onConflict:"comment_id,user_id"});if(error)throw error;}
  const section=document.getElementById("itemComments"),item=items.find(x=>String(x.itemId||x.uid)===section?.dataset.itemId);if(item)await loadItemComments(item);}
- catch(error){console.error("Could not react to comment:",error);alert("Couldn't update your reaction. Please try again.");}
+ catch(error){console.error("Could not react to comment:",error);showFractureAlert("Couldn't update your reaction. Please try again.");}
  finally{commentActionBusy.delete("vote:"+id);button.disabled=false;}
 }
 async function deleteItemComment(button){
- if(!window.__fractureGoogleConnected||!supabaseClient)return;const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;if(!id||!confirm("Delete your message?"))return;button.disabled=true;
+ if(!window.__fractureGoogleConnected||!supabaseClient)return;const card=button.closest("[data-comment-id]"),id=card?.dataset.commentId;if(!id||!(await showFractureConfirm("Delete your message?","Delete comment?",{confirmLabel:"Delete",danger:true})))return;button.disabled=true;
  try{const {error}=await supabaseClient.from("item_comments").delete().eq("id",id);if(error)throw error;const section=document.getElementById("itemComments"),item=items.find(x=>String(x.itemId||x.uid)===section?.dataset.itemId);if(item)await loadItemComments(item);}
- catch(error){console.error("Could not delete comment:",error);alert("Couldn't delete your message. Please try again.");button.disabled=false;}
+ catch(error){console.error("Could not delete comment:",error);showFractureAlert("Couldn't delete your message. Please try again.");button.disabled=false;}
 }
 function openItemModal(uid) {
   const item = items.find(candidate => candidate.uid === uid);
@@ -1246,8 +1294,8 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
     let b=e.target.closest("[data-fav],[data-owned],[data-copy]");if(!b)return;
     let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
     if((b.dataset.fav||b.dataset.owned)&&!window.__fractureGoogleConnected){e.preventDefault();e.stopPropagation();showGoogleConnectAlert();return;}
-    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];save(K.fav,fav);saveCollectionToCloud("favorite",fav).catch(error=>{console.error("Favorite sync failed:",error);alert("Favorite saved on this device, but cloud sync failed: "+error.message);});render();}
-    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];save(K.owned,owned);saveCollectionToCloud("owned",owned).catch(error=>{console.error("Owned sync failed:",error);alert("Owned item saved on this device, but cloud sync failed: "+error.message);});render();}
+    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];save(K.fav,fav);saveCollectionToCloud("favorite",fav).catch(error=>{console.error("Favorite sync failed:",error);showFractureAlert("Favorite saved on this device, but cloud sync failed: "+error.message);});render();}
+    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];save(K.owned,owned);saveCollectionToCloud("owned",owned).catch(error=>{console.error("Owned sync failed:",error);showFractureAlert("Owned item saved on this device, but cloud sync failed: "+error.message);});render();}
     if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
   });
   window.addEventListener("fracture:collections-updated",()=>{
@@ -1317,7 +1365,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   function wish(){
     const options=items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+esc(ident(x))+'">'+esc(x.name)+'</option>').join("");
     show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist syncs with your Fracture account when signed in.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
-    document.getElementById("addWishlist")?.addEventListener("click",()=>{if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
+    document.getElementById("addWishlist")?.addEventListener("click",()=>{if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);showFractureAlert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
   }
   function analytics(){
     const total=items.length,spend=items.reduce((n,x)=>n+Number(x.price||0),0),rarities={};
@@ -1401,7 +1449,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   });
   panel.addEventListener("click",e=>{
     const b=e.target.closest("[data-remove-wish]");if(!b)return;
-    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);alert("Wishlist updated on this device, but cloud sync failed: "+error.message);});refreshCount();wish();
+    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);write(STORE,wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);showFractureAlert("Wishlist updated on this device, but cloud sync failed: "+error.message);});refreshCount();wish();
   });
   window.addEventListener("fracture:collections-updated",()=>{
     wishlist=read(STORE,[]);refreshCount();
