@@ -2724,3 +2724,79 @@ body > .account-area .account-status {
 
 /* Keep the hamburger button to the LEFT of the Google profile */
 .account-menu-trigger{order:-1}
+
+
+/* Layout audit: prevent theme controls and shop filters from overlapping */
+.theme-switcher{
+  position:relative!important;
+  inset:auto!important;
+  top:auto!important;
+  right:auto!important;
+  z-index:20!important;
+  display:flex;
+  flex-wrap:nowrap;
+  width:max-content;
+  max-width:100%;
+  margin:0 0 18px auto!important;
+}
+.theme-option{
+  flex:0 0 auto;
+  white-space:nowrap;
+  min-width:0;
+}
+.controls,.search,#filters,.fbar,.meta,.seg{
+  min-width:0;
+  max-width:100%;
+}
+.fbar{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:10px;
+}
+.fbar>.ddbtn,.fbar>.chip{
+  width:100%;
+  min-width:0;
+  min-height:45px;
+  flex:initial;
+  justify-content:center;
+  white-space:nowrap;
+  padding:10px 9px;
+}
+.fbar>.ddbtn .car{flex:0 0 7px}
+#filters>.menu{
+  top:calc(100% - 7px);
+  left:0;
+  right:0;
+  width:auto!important;
+  max-width:100%;
+  box-sizing:border-box;
+  z-index:500;
+}
+.menu{
+  max-width:100%;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+.opt{min-width:0;overflow-wrap:anywhere}
+.meta{gap:10px}
+.seg{min-width:0}
+.seg button{min-width:0;white-space:nowrap;padding-left:6px;padding-right:6px}
+.seg .thumb{pointer-events:none}
+.count{flex:0 0 auto}
+@media(max-width:700px){
+  .theme-switcher{margin:0 0 16px auto!important}
+  .fbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .fbar>.ddbtn,.fbar>.chip{min-height:43px;padding:9px 8px;font-size:.73rem}
+  #filters>.menu{top:calc(100% - 6px)}
+  .meta{align-items:stretch}
+  .seg{flex:1 1 100%;width:100%}
+  .count{align-self:flex-start}
+}
+@media(max-width:360px){
+  .theme-option{padding:7px 8px;font-size:.65rem}
+  .theme-switcher{gap:2px;padding:3px}
+  .fbar{gap:7px}
+  .fbar>.ddbtn,.fbar>.chip{font-size:.68rem;padding:8px 6px}
+  .seg button{font-size:.63rem;padding-left:3px;padding-right:3px}
+}
