@@ -461,10 +461,40 @@ async function updateAccountUI(user,askForUsername=true) {
     status.hidden=false;status.textContent=user.email||"Signed in";
   }
 }
+function showSignOutConfirmation(){
+  return new Promise(resolve=>{
+    const overlay=document.createElement("div");
+    overlay.className="modal-backdrop fracture-confirm-backdrop open";
+    overlay.setAttribute("role","dialog");
+    overlay.setAttribute("aria-modal","true");
+    overlay.setAttribute("aria-labelledby","signOutConfirmTitle");
+    overlay.innerHTML=`
+      <div class="item-modal fracture-confirm-modal">
+        <div class="fracture-confirm-icon">↗</div>
+        <h2 id="signOutConfirmTitle">Sign out?</h2>
+        <p>Are you sure you want to sign out of your Fracture account?</p>
+        <div class="fracture-confirm-actions">
+          <button type="button" class="fracture-confirm-cancel">Cancel</button>
+          <button type="button" class="fracture-confirm-yes">Yes</button>
+        </div>
+      </div>`;
+    const finish=value=>{overlay.remove();resolve(value);};
+    overlay.querySelector(".fracture-confirm-yes").addEventListener("click",()=>finish(true));
+    overlay.querySelector(".fracture-confirm-cancel").addEventListener("click",()=>finish(false));
+    overlay.addEventListener("click",event=>{if(event.target===overlay)finish(false);});
+    const onKey=event=>{if(event.key==="Escape"){document.removeEventListener("keydown",onKey);finish(false);}};
+    document.addEventListener("keydown",onKey);
+    overlay.querySelector(".fracture-confirm-yes").focus();
+    const originalFinish=finish;
+    // Remove the keyboard listener whenever either action closes the dialog.
+    overlay.querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>document.removeEventListener("keydown",onKey),{once:true}));
+    document.body.appendChild(overlay);
+  });
+}
 async function signOutGoogleAccount(){
   const button=document.getElementById("signOutButton");
   if(!supabaseClient||!button)return;
-  const confirmed=window.confirm("Are you sure you want to sign out of your Fracture account?");
+  const confirmed=await showSignOutConfirmation();
   if(!confirmed)return;
   button.disabled=true;
   button.textContent="Signing out...";
