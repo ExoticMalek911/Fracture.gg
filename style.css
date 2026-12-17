@@ -3020,44 +3020,37 @@ html.intro-active > #accountArea {
 }
 
 
-/* Stable viewport control layer: independent from document scrolling. */
-#viewportControls {
+/* Final viewport-pinned controls: direct children of <html>. */
+html > #themeSwitcher,
+html > #accountArea {
   position: fixed !important;
-  inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  z-index: 1500 !important;
-  pointer-events: none !important;
-  transform: none !important;
-  contain: none !important;
-}
-#viewportControls > #themeSwitcher,
-#viewportControls > #accountArea {
-  position: absolute !important;
   top: 14px !important;
+  bottom: auto !important;
   margin: 0 !important;
-  pointer-events: auto !important;
+  z-index: 1500 !important;
+  transform: none !important;
 }
-#viewportControls > #themeSwitcher {
+html > #themeSwitcher {
   right: 16px !important;
   left: auto !important;
 }
-#viewportControls > #accountArea {
+html > #accountArea {
   left: 16px !important;
   right: auto !important;
   max-width: calc(50vw - 24px) !important;
 }
-body.intro-active #viewportControls {
+html.intro-active > #themeSwitcher,
+html.intro-active > #accountArea {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
 @media (max-width: 700px) {
-  #viewportControls > #themeSwitcher {
+  html > #themeSwitcher {
     top: 10px !important;
     right: 10px !important;
   }
-  #viewportControls > #accountArea {
+  html > #accountArea {
     top: 10px !important;
     left: 10px !important;
     max-width: calc(50vw - 18px) !important;
