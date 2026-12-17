@@ -44,7 +44,7 @@ body {
   max-width: 1600px;
   margin: auto;
   padding: 26px 32px 36px;
-  overflow-x: hidden;
+  overflow-x: clip;
   background:
     radial-gradient(ellipse at 50% -15%, rgba(124, 92, 255, .19), transparent 48%),
     radial-gradient(ellipse at 90% 35%, rgba(82, 65, 180, .055), transparent 35%),
