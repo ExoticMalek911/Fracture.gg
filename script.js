@@ -1275,29 +1275,26 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   const intro = document.getElementById("introScreen");
   const switcher = document.getElementById("themeSwitcher");
   const account = document.getElementById("accountArea");
+  const root = document.documentElement;
 
-  // A single viewport-level layer keeps both controls pinned while the page scrolls.
-  let layer = document.getElementById("viewportControls");
-  if (!layer) {
-    layer = document.createElement("div");
-    layer.id = "viewportControls";
-    document.documentElement.appendChild(layer);
-  }
-  if (switcher && switcher.parentElement !== layer) layer.appendChild(switcher);
-  if (account && account.parentElement !== layer) layer.appendChild(account);
+  // Keep both controls as direct children of <html>; each is fixed to the viewport.
+  if (switcher && switcher.parentElement !== root) root.appendChild(switcher);
+  if (account && account.parentElement !== root) root.appendChild(account);
 
   if (!intro) return;
 
+  root.classList.add("intro-active");
   document.body.classList.add("intro-active");
   window.setTimeout(() => intro.classList.add("intro-burst"), 2200);
 
   intro.addEventListener("animationend", event => {
     if (event.target === intro && event.animationName === "fractureScreenBurst") {
       intro.remove();
+      root.classList.remove("intro-active");
       document.body.classList.remove("intro-active");
     }
   });
-})();
+})();;
 
 
 /* Free Fracture.gg tools */
