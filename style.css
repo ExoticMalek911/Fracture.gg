@@ -3018,3 +3018,48 @@ html.intro-active > #accountArea {
   html > #themeSwitcher { top: 10px !important; right: 10px !important; }
   html > #accountArea { top: 62px !important; left: 10px !important; max-width: calc(100vw - 20px) !important; }
 }
+
+
+/* Stable viewport control layer: independent from document scrolling. */
+#viewportControls {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 1500 !important;
+  pointer-events: none !important;
+  transform: none !important;
+  contain: none !important;
+}
+#viewportControls > #themeSwitcher,
+#viewportControls > #accountArea {
+  position: absolute !important;
+  top: 14px !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
+}
+#viewportControls > #themeSwitcher {
+  right: 16px !important;
+  left: auto !important;
+}
+#viewportControls > #accountArea {
+  left: 16px !important;
+  right: auto !important;
+  max-width: calc(50vw - 24px) !important;
+}
+body.intro-active #viewportControls {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+@media (max-width: 700px) {
+  #viewportControls > #themeSwitcher {
+    top: 10px !important;
+    right: 10px !important;
+  }
+  #viewportControls > #accountArea {
+    top: 10px !important;
+    left: 10px !important;
+    max-width: calc(50vw - 18px) !important;
+  }
+}
