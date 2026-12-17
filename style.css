@@ -2988,3 +2988,33 @@ body.intro-active > #accountArea {
     max-width: calc(100vw - 20px) !important;
   }
 }
+
+
+/* Viewport controls live directly under <html>, not inside the scrolling body. */
+html > #themeSwitcher,
+html > #accountArea {
+  position: fixed !important;
+  z-index: 1500 !important;
+  bottom: auto !important;
+  margin: 0 !important;
+}
+html > #themeSwitcher {
+  top: 14px !important;
+  right: 16px !important;
+  left: auto !important;
+}
+html > #accountArea {
+  top: 14px !important;
+  left: 16px !important;
+  right: auto !important;
+}
+html.intro-active > #themeSwitcher,
+html.intro-active > #accountArea {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+@media (max-width: 700px) {
+  html > #themeSwitcher { top: 10px !important; right: 10px !important; }
+  html > #accountArea { top: 62px !important; left: 10px !important; max-width: calc(100vw - 20px) !important; }
+}
