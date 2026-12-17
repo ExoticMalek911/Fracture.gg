@@ -1281,7 +1281,7 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   if (!layer) {
     layer = document.createElement("div");
     layer.id = "viewportControls";
-    document.body.appendChild(layer);
+    document.documentElement.appendChild(layer);
   }
   if (switcher && switcher.parentElement !== layer) layer.appendChild(switcher);
   if (account && account.parentElement !== layer) layer.appendChild(account);
