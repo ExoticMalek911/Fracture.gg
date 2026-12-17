@@ -1276,22 +1276,25 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   const switcher = document.getElementById("themeSwitcher");
   const account = document.getElementById("accountArea");
 
-  // Keep viewport controls outside the scrolling body so body layout/overflow
-  // rules cannot turn them into page-positioned elements.
-  if (switcher) document.documentElement.appendChild(switcher);
-  if (account) document.documentElement.appendChild(account);
+  // A single viewport-level layer keeps both controls pinned while the page scrolls.
+  let layer = document.getElementById("viewportControls");
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.id = "viewportControls";
+    document.body.appendChild(layer);
+  }
+  if (switcher && switcher.parentElement !== layer) layer.appendChild(switcher);
+  if (account && account.parentElement !== layer) layer.appendChild(account);
 
   if (!intro) return;
 
   document.body.classList.add("intro-active");
-  document.documentElement.classList.add("intro-active");
   window.setTimeout(() => intro.classList.add("intro-burst"), 2200);
 
   intro.addEventListener("animationend", event => {
     if (event.target === intro && event.animationName === "fractureScreenBurst") {
       intro.remove();
       document.body.classList.remove("intro-active");
-      document.documentElement.classList.remove("intro-active");
     }
   });
 })();
