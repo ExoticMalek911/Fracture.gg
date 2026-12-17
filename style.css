@@ -2802,9 +2802,9 @@ body > .account-area .account-status {
 }
 #accountArea .google-avatar { width: 38px !important; height: 38px !important; flex: 0 0 38px !important; }
 
-/* Both controls stay fixed to the browser viewport, not in the document flow. */
-body > #themeSwitcher,
-body > #accountArea {
+/* Viewport controls live directly under <html>, outside body layout and overflow. */
+html > #themeSwitcher,
+html > #accountArea {
   position: fixed !important;
   top: 14px !important;
   bottom: auto !important;
@@ -2812,18 +2812,18 @@ body > #accountArea {
   transform: none !important;
   z-index: 5000 !important;
 }
-body > #themeSwitcher {
+html > #themeSwitcher {
   right: 16px !important;
   left: auto !important;
 }
-body > #accountArea {
+html > #accountArea {
   left: 16px !important;
   right: auto !important;
   width: max-content !important;
   max-width: calc(100vw - 32px) !important;
 }
-body.intro-active > #themeSwitcher,
-body.intro-active > #accountArea {
+html.intro-active > #themeSwitcher,
+html.intro-active > #accountArea {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
@@ -2836,8 +2836,8 @@ body.intro-active > #accountArea {
   .meta { align-items: stretch; }
   .seg { flex: 1 1 100%; width: 100%; }
   .count { align-self: flex-start; }
-  body > #themeSwitcher { top: 10px !important; right: 10px !important; }
-  body > #accountArea {
+  html > #themeSwitcher { top: 10px !important; right: 10px !important; }
+  html > #accountArea {
     top: 10px !important;
     left: 10px !important;
     max-width: calc(100vw - 170px) !important;
