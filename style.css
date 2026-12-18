@@ -2802,33 +2802,41 @@ body > .account-area .account-status {
 }
 #accountArea .google-avatar { width: 38px !important; height: 38px !important; flex: 0 0 38px !important; }
 
-/* Viewport controls live directly under <html>, outside body layout and overflow. */
-html > #themeSwitcher,
-html > #accountArea {
+/* One fixed viewport layer prevents either account control from participating in page flow. */
+html > #viewportControls {
   position: fixed !important;
+  inset: 0 0 auto 0 !important;
+  width: 100% !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  transform: none !important;
+  contain: none !important;
+  z-index: 10000 !important;
+  pointer-events: none !important;
+}
+#viewportControls > #themeSwitcher,
+#viewportControls > #accountArea {
+  position: absolute !important;
   top: 14px !important;
   bottom: auto !important;
   margin: 0 !important;
   transform: none !important;
-  z-index: 5000 !important;
+  pointer-events: auto !important;
 }
-html > #themeSwitcher {
-  right: 16px !important;
-  left: auto !important;
-}
-html > #accountArea {
+#viewportControls > #themeSwitcher { right: 16px !important; left: auto !important; }
+#viewportControls > #accountArea {
   left: 16px !important;
   right: auto !important;
   width: max-content !important;
   max-width: calc(100vw - 32px) !important;
 }
-html.intro-active > #themeSwitcher,
-html.intro-active > #accountArea {
+html.intro-active > #viewportControls {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-
 @media (max-width: 700px) {
   .fbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .fbar > .ddbtn, .fbar > .chip { min-height: 43px; padding: 9px 8px; font-size: .73rem; }
@@ -2836,8 +2844,8 @@ html.intro-active > #accountArea {
   .meta { align-items: stretch; }
   .seg { flex: 1 1 100%; width: 100%; }
   .count { align-self: flex-start; }
-  html > #themeSwitcher { top: 10px !important; right: 10px !important; }
-  html > #accountArea {
+  #viewportControls > #themeSwitcher { top: 10px !important; right: 10px !important; }
+  #viewportControls > #accountArea {
     top: 10px !important;
     left: 10px !important;
     max-width: calc(100vw - 170px) !important;
