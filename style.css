@@ -2864,3 +2864,48 @@ html.intro-active > #viewportControls {
 @media (prefers-reduced-motion: reduce) {
   #filters > .menu { transition: none; }
 }
+
+
+/* Viewport-pinned controls: direct body children, independent fixed positioning. */
+body > #themeSwitcher {
+  position: fixed !important;
+  top: 14px !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 10000 !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+body > #accountArea {
+  position: fixed !important;
+  top: 14px !important;
+  left: 16px !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 10000 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  width: max-content !important;
+  max-width: calc(100vw - 32px) !important;
+  margin: 0 !important;
+  transform: none !important;
+}
+html.intro-active body > #themeSwitcher,
+html.intro-active body > #accountArea {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+@media (max-width: 700px) {
+  body > #themeSwitcher {
+    top: 10px !important;
+    right: 10px !important;
+  }
+  body > #accountArea {
+    top: 10px !important;
+    left: 10px !important;
+    max-width: calc(100vw - 170px) !important;
+  }
+}
