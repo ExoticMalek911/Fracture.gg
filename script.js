@@ -53,13 +53,17 @@ async function getCollectionUser() {
 const collectionSyncPromises = new Map();
 function syncFractureCollections(user) {
   if (!supabaseClient || !user?.id) return Promise.resolve();
-  activeCollectionUserId = user.id;
   if (collectionSyncPromises.has(user.id)) return collectionSyncPromises.get(user.id);
   const task = syncFractureCollectionsInternal(user).finally(() => collectionSyncPromises.delete(user.id));
   collectionSyncPromises.set(user.id, task);
   return task;
 }
 async function syncFractureCollectionsInternal(user) {
+  // Never let a delayed request from a previous account overwrite the active account's cache.
+  const { data: initialAuth, error: initialAuthError } = await supabaseClient.auth.getUser();
+  if (initialAuthError) throw initialAuthError;
+  if (initialAuth.user?.id !== user.id) return null;
+
   const { data: currentSettings, error: settingsReadError } = await supabaseClient
     .from("collection_settings").select("*").eq("user_id", user.id).maybeSingle();
   if (settingsReadError) throw settingsReadError;
@@ -111,10 +115,18 @@ async function syncFractureCollectionsInternal(user) {
     if (migrationFlagError) throw migrationFlagError;
   }
 
+  // Re-check identity after network requests; a sign-out/account switch may have happened mid-sync.
+  const { data: finalAuth, error: finalAuthError } = await supabaseClient.auth.getUser();
+  if (finalAuthError) throw finalAuthError;
+  if (finalAuth.user?.id !== user.id) return null;
+
   // The cloud is authoritative; every account gets its own local cache namespace.
   const { data: accountItems, error: accountItemsError } = await supabaseClient.from("collection_items")
     .select("item_id,collection_type").eq("user_id", user.id);
   if (accountItemsError) throw accountItemsError;
+  const { data: verifiedAuth, error: verifiedAuthError } = await supabaseClient.auth.getUser();
+  if (verifiedAuthError) throw verifiedAuthError;
+  if (verifiedAuth.user?.id !== user.id) return null;
   for (const type of ["owned", "favorite", "wishlist"]) {
     writeLocalCollection(type, (accountItems || []).filter(row => row.collection_type === type).map(row => row.item_id), user.id);
   }
@@ -434,7 +446,9 @@ async function saveFractureUsername(event){
 }
 document.getElementById("usernameForm")?.addEventListener("submit",saveFractureUsername);
 document.getElementById("cancelUsername")?.addEventListener("click",hideUsernameModal);
+let accountUiGeneration = 0;
 async function updateAccountUI(user,askForUsername=true) {
+  const thisGeneration = ++accountUiGeneration;
   const button=document.getElementById("googleSignIn");
   const status=document.getElementById("accountStatus");
   const area=document.getElementById("accountArea");
@@ -447,6 +461,9 @@ async function updateAccountUI(user,askForUsername=true) {
   if(!user){window.__fractureGoogleConnected=false;window.__fractureUserAvatar="";visitorId="";const controls=area.querySelector(".account-controls");if(controls)controls.remove();const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
   let identities=[];
   try{const {data}=await supabaseClient.auth.getUserIdentities();identities=data?.identities||[];}catch(_){}
+  if (thisGeneration !== accountUiGeneration) return;
+  const { data: verifiedSession, error: verifiedSessionError } = await supabaseClient.auth.getUser();
+  if (verifiedSessionError || verifiedSession.user?.id !== user.id || thisGeneration !== accountUiGeneration) return;
   const google=identities.find(identity=>identity.provider==="google");
   const hasGoogle=!!google;
   window.__fractureGoogleConnected=hasGoogle;
