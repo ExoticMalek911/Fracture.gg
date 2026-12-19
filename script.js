@@ -1309,19 +1309,14 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
 
 (() => {
   const root = document.documentElement;
+  const body = document.body;
   const intro = document.getElementById("introScreen");
   const switcher = document.getElementById("themeSwitcher");
   const account = document.getElementById("accountArea");
 
-  // A single viewport-fixed layer owns both controls; the controls themselves are positioned inside it.
-  let viewportLayer = document.getElementById("viewportControls");
-  if (!viewportLayer) {
-    viewportLayer = document.createElement("div");
-    viewportLayer.id = "viewportControls";
-    root.appendChild(viewportLayer);
-  }
-  if (switcher && switcher.parentElement !== viewportLayer) viewportLayer.appendChild(switcher);
-  if (account && account.parentElement !== viewportLayer) viewportLayer.appendChild(account);
+  // Keep viewport controls as direct body children; each is fixed to the viewport independently.
+  if (switcher && switcher.parentElement !== body) body.appendChild(switcher);
+  if (account && account.parentElement !== body) body.appendChild(account);
 
   if (!intro) {
     root.classList.remove("intro-active");
