@@ -37,6 +37,12 @@ function writeLocalCollection(type, values, userId = activeCollectionUserId) {
   if (!userId || !COLLECTION_KEYS[type]) return;
   try { localStorage.setItem(userCollectionKey(type, userId), JSON.stringify([...new Set(values || [])])); } catch (_) {}
 }
+function clearLocalCollectionCache(userId) {
+  if (!userId) return;
+  for (const type of Object.keys(COLLECTION_KEYS)) {
+    try { localStorage.removeItem(userCollectionKey(type, userId)); } catch (_) {}
+  }
+}
 function readLegacyCollection(type) {
   try { return JSON.parse(localStorage.getItem(COLLECTION_KEYS[type]) || "[]") || []; }
   catch (_) { return []; }
@@ -456,6 +462,8 @@ async function updateAccountUI(user,askForUsername=true) {
   const nextCollectionUserId = user?.id || "";
   if (activeCollectionUserId !== nextCollectionUserId) {
     activeCollectionUserId = nextCollectionUserId;
+    // Never render an old device cache as the account's collection while cloud data is loading.
+    clearLocalCollectionCache(nextCollectionUserId);
     notifyCollectionsChanged();
   }
   if(!user){window.__fractureGoogleConnected=false;window.__fractureUserAvatar="";visitorId="";const controls=area.querySelector(".account-controls");if(controls)controls.remove();const profile=area.querySelector(".google-profile");if(profile)profile.remove();const signOut=area.querySelector("#signOutButton");if(signOut)signOut.remove();const changeUsername=area.querySelector("#changeUsernameButton");if(changeUsername)changeUsername.remove();button.hidden=false;button.disabled=false;button.querySelector("span").textContent="Sign in with Google";status.hidden=false;status.textContent="Sign in to save your profile and interact";return;}
@@ -1408,8 +1416,22 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
     let b=e.target.closest("[data-fav],[data-owned],[data-copy]");if(!b)return;
     let x=items.find(y=>y.uid===Object.values(b.dataset)[0]);if(!x)return;
     if((b.dataset.fav||b.dataset.owned)&&!window.__fractureGoogleConnected){e.preventDefault();e.stopPropagation();showGoogleConnectAlert();return;}
-    if(b.dataset.fav){fav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];writeLocalCollection("favorite",fav);saveCollectionToCloud("favorite",fav).catch(error=>{console.error("Favorite sync failed:",error);showFractureAlert("Favorite saved on this device, but cloud sync failed: "+error.message);});render();}
-    if(b.dataset.owned){owned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];writeLocalCollection("owned",owned);saveCollectionToCloud("owned",owned).catch(error=>{console.error("Owned sync failed:",error);showFractureAlert("Owned item saved on this device, but cloud sync failed: "+error.message);});render();}
+    if(b.dataset.fav){
+      const nextFav=has(fav,x)?fav.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...fav,key(x)];
+      b.disabled=true;
+      saveCollectionToCloud("favorite",nextFav).then(()=>{fav=nextFav;render();}).catch(error=>{
+        console.error("Favorite cloud save failed:",error);
+        showFractureAlert("Could not save Favorite to your account: "+error.message);
+      }).finally(()=>{if(b.isConnected)b.disabled=false;});
+    }
+    if(b.dataset.owned){
+      const nextOwned=has(owned,x)?owned.filter(k=>k!==key(x)&&k!==String(x.legacyItemId||"")):[...owned,key(x)];
+      b.disabled=true;
+      saveCollectionToCloud("owned",nextOwned).then(()=>{owned=nextOwned;render();}).catch(error=>{
+        console.error("Owned cloud save failed:",error);
+        showFractureAlert("Could not save Owned to your account: "+error.message);
+      }).finally(()=>{if(b.isConnected)b.disabled=false;});
+    }
     if(b.dataset.copy){navigator.clipboard?.writeText(x.name);b.textContent="Copied";}
   });
   window.addEventListener("fracture:collections-updated",()=>{
@@ -1478,7 +1500,16 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   function wish(){
     const options=items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(x=>'<option value="'+esc(ident(x))+'">'+esc(x.name)+'</option>').join("");
     show('<h3>Wishlist</h3><p>Keep track of cosmetics you want to get. Your wishlist syncs with your Fracture account when signed in.</p><div class="wishlist-add"><select id="wishlistSelect"><option value="">Choose an item from today’s shop</option>'+options+'</select><button type="button" class="extra-primary" id="addWishlist">Add item</button></div>'+itemRows(wishlist,"Your wishlist is empty. Add an item from today’s shop.") );
-    document.getElementById("addWishlist")?.addEventListener("click",()=>{if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}const v=document.getElementById("wishlistSelect").value;if(v&&!wishlist.includes(v)){wishlist.push(v);writeLocalCollection("wishlist",wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);showFractureAlert("Wishlist saved on this device, but cloud sync failed: "+error.message);});refreshCount();wish();}});
+    document.getElementById("addWishlist")?.addEventListener("click",event=>{
+      if(!window.__fractureGoogleConnected){showGoogleConnectAlert();return;}
+      const button=event.currentTarget,v=document.getElementById("wishlistSelect").value;
+      if(!v||wishlist.includes(v))return;
+      const nextWishlist=[...wishlist,v];button.disabled=true;
+      saveCollectionToCloud("wishlist",nextWishlist).then(()=>{wishlist=nextWishlist;refreshCount();wish();}).catch(error=>{
+        console.error("Wishlist cloud save failed:",error);
+        showFractureAlert("Could not save Wishlist to your account: "+error.message);
+      }).finally(()=>{if(button.isConnected)button.disabled=false;});
+    });
   }
   function analytics(){
     const total=items.length,spend=items.reduce((n,x)=>n+Number(x.price||0),0),rarities={};
@@ -1562,7 +1593,12 @@ document.getElementById("googleSignIn")?.addEventListener("click",connectGoogleA
   });
   panel.addEventListener("click",e=>{
     const b=e.target.closest("[data-remove-wish]");if(!b)return;
-    wishlist=wishlist.filter(k=>k!==b.dataset.removeWish);writeLocalCollection("wishlist",wishlist);saveCollectionToCloud("wishlist",wishlist).catch(error=>{console.error("Wishlist sync failed:",error);showFractureAlert("Wishlist updated on this device, but cloud sync failed: "+error.message);});refreshCount();wish();
+    const nextWishlist=wishlist.filter(k=>k!==b.dataset.removeWish);
+    b.disabled=true;
+    saveCollectionToCloud("wishlist",nextWishlist).then(()=>{wishlist=nextWishlist;refreshCount();wish();}).catch(error=>{
+      console.error("Wishlist cloud removal failed:",error);
+      showFractureAlert("Could not update Wishlist on your account: "+error.message);
+    }).finally(()=>{if(b.isConnected)b.disabled=false;});
   });
   window.addEventListener("fracture:collections-updated",()=>{
     wishlist=readLocalCollection("wishlist");refreshCount();
